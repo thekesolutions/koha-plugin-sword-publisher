@@ -27,11 +27,13 @@ use Mojo::JSON qw(decode_json encode_json);
 
 use Koha::Biblios;
 use Koha::Database;
+use Koha::Encryption;
 
 use Koha::Plugin::Com::Theke::SWORDPublisher;
 
 use SWORD::Publisher::Client;
 use SWORD::Publisher::MetadataConverter;
+use SWORD::Publisher::Targets;
 
 =head1 Koha::Plugin::Com::Theke::SWORDPublisher::Controller
 
@@ -49,19 +51,17 @@ sub list_targets {
     my $c = shift->openapi->valid_input or return;
 
     return try {
-        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my $targets = $plugin->get_targets;
+        my @targets;
+        my $set = SWORD::Publisher::Targets->new;
+        while ( my $t = $set->next ) {
+            push @targets, {
+                id   => $t->id,
+                name => $t->name,
+                type => $t->type,
+            };
+        }
 
-        # Strip credentials for the listing
-        my @safe = map {
-            {
-                id   => $_->{id},
-                name => $_->{name},
-                type => $_->{type},
-            }
-        } @{$targets};
-
-        return $c->render( status => 200, openapi => \@safe );
+        return $c->render( status => 200, openapi => \@targets );
     } catch {
         return $c->render( status => 500, openapi => { error => "Unhandled exception: $_" } );
     };
@@ -79,10 +79,8 @@ sub add_target {
     my $body = $c->req->json;
 
     return try {
-        my $crypt = Koha::Encryption->new;
-        my $rs    = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
-
-        my $row = $rs->create({
+        my $crypt  = Koha::Encryption->new;
+        my $target = SWORD::Publisher::Target->new({
             name                 => $body->{name}                 // '',
             type                 => $body->{type}                 // 'other',
             service_document_url => $body->{service_document_url} // '',
@@ -90,9 +88,9 @@ sub add_target {
             password             => $body->{password} ? '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} ) : '',
             default_packaging    => $body->{default_packaging},
             attribute_mapping    => encode_json( $body->{attribute_mapping} // {} ),
-        });
+        })->store;
 
-        return $c->render( status => 201, openapi => { id => $row->id } );
+        return $c->render( status => 201, openapi => { id => $target->id } );
     } catch {
         return $c->render( status => 500, openapi => { error => "Failed to create target: $_" } );
     };
@@ -111,31 +109,30 @@ sub update_target {
     my $body      = $c->req->json;
 
     return try {
-        my $rs  = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
-        my $row = $rs->find($target_id);
+        my $target = SWORD::Publisher::Targets->find($target_id);
 
-        unless ($row) {
+        unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
         }
 
-        my %update = (
-            name                 => $body->{name}                 // $row->name,
-            type                 => $body->{type}                 // $row->type,
-            service_document_url => $body->{service_document_url} // $row->service_document_url,
-            username             => $body->{username}             // $row->username,
-            default_packaging    => $body->{default_packaging}    // $row->default_packaging,
-            attribute_mapping    => encode_json( $body->{attribute_mapping} // decode_json( $row->attribute_mapping // '{}' ) ),
-        );
+        $target->set({
+            name                 => $body->{name},
+            type                 => $body->{type},
+            service_document_url => $body->{service_document_url},
+            username             => $body->{username},
+            default_packaging    => $body->{default_packaging},
+            attribute_mapping    => encode_json( $body->{attribute_mapping} // {} ),
+        });
 
         # Only re-encrypt if password actually changed
         if ( $body->{password} && $body->{password} ne '********' ) {
             my $crypt = Koha::Encryption->new;
-            $update{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} );
+            $target->password( '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} ) );
         }
 
-        $row->update(\%update);
+        $target->store;
 
-        return $c->render( status => 200, openapi => { id => $row->id } );
+        return $c->render( status => 200, openapi => { id => $target->id } );
     } catch {
         return $c->render( status => 500, openapi => { error => "Failed to update target: $_" } );
     };
@@ -153,14 +150,13 @@ sub delete_target {
     my $target_id = $c->param('target_id');
 
     return try {
-        my $rs  = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
-        my $row = $rs->find($target_id);
+        my $target = SWORD::Publisher::Targets->find($target_id);
 
-        unless ($row) {
+        unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
         }
 
-        $row->delete;
+        $target->delete;
 
         return $c->render( status => 204, openapi => q{} );
     } catch {

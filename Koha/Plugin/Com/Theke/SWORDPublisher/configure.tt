@@ -26,260 +26,281 @@
 [% END #/ WRAPPER sub-header.inc %]
 
 <style>
-    .sword-target-card {
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        padding: 15px;
-        margin-bottom: 15px;
-        background: #fafafa;
-    }
-    .sword-target-card h4 {
-        margin-top: 0;
-    }
-    .sword-mapping-table th,
-    .sword-mapping-table td {
-        padding: 4px 8px;
-    }
-    #sword-targets-editor textarea {
+    #sword-target-modal textarea {
         font-family: monospace;
         font-size: 13px;
     }
 </style>
-
-<script>
-$(document).ready(function () {
-    var API = "/api/v1/contrib/sword";
-    var targets = [];
-
-    try {
-        targets = JSON.parse($("#targets_json_raw").val() || "[]");
-    } catch (e) {
-        targets = [];
-    }
-
-    renderTargets();
-
-    $("#sword-add-target").on("click", function () {
-        var newTarget = {
-            id: null,
-            name: "",
-            type: "dspace",
-            service_document_url: "",
-            username: "",
-            password: "",
-            default_packaging: "http://purl.org/net/sword/package/SimpleZip",
-            attribute_mapping: {
-                "245a": "dcterms:title",
-                "100a": "dcterms:creator",
-                "700a": "dcterms:contributor",
-                "520a": "dcterms:description",
-                "260b": "dcterms:publisher",
-                "260c": "dcterms:date",
-                "650a": "dcterms:subject"
-            }
-        };
-        targets.push(newTarget);
-        renderTargets();
-    });
-
-    function renderTargets() {
-        var container = $("#sword-targets-list");
-        container.empty();
-
-        $.each(targets, function (i, t) {
-            var card = $('<div class="sword-target-card">');
-            card.append(
-                '<h4>Target #' + (i + 1) +
-                ' <button type="button" class="btn btn-success btn-xs sword-save-target" data-index="' + i + '"><i class="fa fa-save"></i> Save</button>' +
-                ' <button type="button" class="btn btn-danger btn-xs sword-remove-target" data-index="' + i + '"><i class="fa fa-trash"></i> Remove</button>' +
-                ' <span class="sword-save-result"></span>' +
-                '</h4>' +
-                '<div class="form-group">' +
-                '  <label>Name</label>' +
-                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="name" value="' + escapeAttr(t.name) + '" />' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Type</label>' +
-                '  <select class="form-control sword-field" data-index="' + i + '" data-field="type">' +
-                '    <option value="dspace"' + (t.type === "dspace" ? " selected" : "") + '>DSpace</option>' +
-                '    <option value="ojs"' + (t.type === "ojs" ? " selected" : "") + '>OJS</option>' +
-                '    <option value="eprints"' + (t.type === "eprints" ? " selected" : "") + '>EPrints</option>' +
-                '    <option value="other"' + (t.type === "other" ? " selected" : "") + '>Other</option>' +
-                '  </select>' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Service Document URL</label>' +
-                '  <input type="url" class="form-control sword-field" data-index="' + i + '" data-field="service_document_url" value="' + escapeAttr(t.service_document_url) + '" />' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Username</label>' +
-                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="username" value="' + escapeAttr(t.username) + '" />' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Password</label>' +
-                '  <input type="password" class="form-control sword-field" data-index="' + i + '" data-field="password" value="' + escapeAttr(t.password) + '" />' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <button type="button" class="btn btn-default btn-sm sword-test-connection" data-index="' + i + '">' +
-                '    <i class="fa fa-plug"></i> Test Connection' +
-                '  </button> ' +
-                '  <span class="sword-test-result"></span>' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Default Packaging</label>' +
-                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="default_packaging" value="' + escapeAttr(t.default_packaging || "") + '" />' +
-                '</div>' +
-                '<div class="form-group">' +
-                '  <label>Attribute Mapping (JSON)</label>' +
-                '  <textarea class="form-control sword-field" data-index="' + i + '" data-field="attribute_mapping" rows="6">' + escapeHtml(JSON.stringify(t.attribute_mapping || {}, null, 2)) + '</textarea>' +
-                '  <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DC element (e.g. "dcterms:title")</small>' +
-                '</div>'
-            );
-            container.append(card);
-        });
-
-        $(".sword-save-target").on("click", function () {
-            var btn    = $(this);
-            var result = btn.siblings(".sword-save-result");
-            var idx    = btn.data("index");
-            syncTarget(idx);
-            var t = targets[idx];
-
-            btn.prop("disabled", true);
-            result.html('<i class="fa fa-spinner fa-spin"></i>');
-
-            var isNew  = !t.id;
-            var method = isNew ? "POST" : "PUT";
-            var url    = isNew ? API + "/targets" : API + "/targets/" + t.id;
-
-            $.ajax({
-                url: url,
-                method: method,
-                contentType: "application/json",
-                data: JSON.stringify(t),
-                success: function (data) {
-                    if (isNew) {
-                        targets[idx].id = data.id;
-                    }
-                    result.html('<span class="text-success"><i class="fa fa-check"></i> Saved</span>');
-                    setTimeout(function () { result.html(""); }, 3000);
-                },
-                error: function (xhr) {
-                    result.html('<span class="text-danger"><i class="fa fa-times"></i> Error: ' + xhr.status + '</span>');
-                },
-                complete: function () {
-                    btn.prop("disabled", false);
-                }
-            });
-        });
-
-        $(".sword-remove-target").on("click", function () {
-            var btn = $(this);
-            var idx = btn.data("index");
-            var t   = targets[idx];
-
-            if (!confirm("Remove target" + (t.name ? " '" + t.name + "'" : "") + "?")) return;
-
-            if (t.id) {
-                btn.prop("disabled", true);
-                $.ajax({
-                    url: API + "/targets/" + t.id,
-                    method: "DELETE",
-                    success: function () {
-                        targets.splice(idx, 1);
-                        renderTargets();
-                    },
-                    error: function (xhr) {
-                        alert("Failed to delete: " + xhr.status);
-                        btn.prop("disabled", false);
-                    }
-                });
-            } else {
-                targets.splice(idx, 1);
-                renderTargets();
-            }
-        });
-
-        $(".sword-test-connection").on("click", function () {
-            var btn = $(this);
-            var result = btn.siblings(".sword-test-result");
-            var idx = btn.data("index");
-            syncTarget(idx);
-            var t = targets[idx];
-
-            btn.prop("disabled", true);
-            result.html('<i class="fa fa-spinner fa-spin"></i> Testing...');
-
-            $.ajax({
-                url: API + "/test-connection",
-                method: "POST",
-                contentType: "application/json",
-                data: JSON.stringify({
-                    service_document_url: t.service_document_url,
-                    username: t.username,
-                    password: t.password
-                }),
-                success: function (data) {
-                    if (data.success) {
-                        result.html('<span class="text-success"><i class="fa fa-check"></i> Connected (' + data.collections_count + ' collection(s))</span>');
-                    } else {
-                        result.html('<span class="text-danger"><i class="fa fa-times"></i> ' + escapeHtml(data.error) + '</span>');
-                    }
-                },
-                error: function (xhr) {
-                    result.html('<span class="text-danger"><i class="fa fa-times"></i> Request failed: ' + xhr.status + '</span>');
-                },
-                complete: function () {
-                    btn.prop("disabled", false);
-                }
-            });
-        });
-    }
-
-    function syncTarget(idx) {
-        $(".sword-field[data-index='" + idx + "']").each(function () {
-            var field = $(this).data("field");
-            var val   = $(this).val();
-            if (field === "attribute_mapping") {
-                try { targets[idx][field] = JSON.parse(val); } catch (e) {}
-            } else {
-                targets[idx][field] = val;
-            }
-        });
-    }
-
-    function escapeAttr(s) {
-        return $("<div>").text(s || "").html().replace(/"/g, "&quot;");
-    }
-
-    function escapeHtml(s) {
-        return $("<div>").text(s || "").html();
-    }
-});
-</script>
 
 <div class="main container-fluid">
     <div class="row">
         <div class="col-md-10 order-md-2 order-sm-1">
             <h1>SWORD Publisher &mdash; Configuration</h1>
 
-    <p>Configure SWORD targets (DSpace, OJS, EPrints, etc.) for publishing bibliographic records.</p>
+            <p>Configure SWORD targets (DSpace, OJS, EPrints, etc.) for publishing bibliographic records.</p>
 
-    <div id="sword-targets-editor">
-        <div id="sword-targets-list"></div>
+            <div id="toolbar" class="btn-toolbar">
+                <button type="button" id="sword-add-target" class="btn btn-default">
+                    <i class="fa fa-plus"></i> New target
+                </button>
+            </div>
 
-        <button type="button" id="sword-add-target" class="btn btn-default">
-            <i class="fa fa-plus"></i> Add Target
-        </button>
+            <table id="sword-targets-table" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Service Document URL</th>
+                        <th class="noExport notesort">Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="col-md-2 order-md-1 order-sm-2">
+            <div id="navmenu">&nbsp;</div>
+        </div>
     </div>
+</div>
 
-    <!-- Raw JSON for initial load -->
-    <textarea id="targets_json_raw" style="display:none">[%- targets_json | $raw -%]</textarea>
-  </div>
-  <div class="col-md-2 order-md-1 order-sm-2">
-    <div id="navmenu">&nbsp;</div>
-  </div>
+<!-- Target edit modal -->
+<div id="sword-target-modal" class="modal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="closebtn" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="sword-modal-title">Target</h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="sword-target-id" />
+                <div class="form-group">
+                    <label for="sword-name">Name</label>
+                    <input type="text" class="form-control" id="sword-name" />
+                </div>
+                <div class="form-group">
+                    <label for="sword-type">Type</label>
+                    <select class="form-control" id="sword-type">
+                        <option value="dspace">DSpace</option>
+                        <option value="ojs">OJS</option>
+                        <option value="eprints">EPrints</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sword-url">Service Document URL</label>
+                    <input type="url" class="form-control" id="sword-url" />
+                </div>
+                <div class="form-group">
+                    <label for="sword-username">Username</label>
+                    <input type="text" class="form-control" id="sword-username" />
+                </div>
+                <div class="form-group">
+                    <label for="sword-password">Password</label>
+                    <input type="password" class="form-control" id="sword-password" />
+                </div>
+                <div class="form-group">
+                    <button type="button" id="sword-test-btn" class="btn btn-default btn-sm">
+                        <i class="fa fa-plug"></i> Test Connection
+                    </button>
+                    <span id="sword-test-result"></span>
+                </div>
+                <div class="form-group">
+                    <label for="sword-packaging">Default Packaging</label>
+                    <input type="text" class="form-control" id="sword-packaging" />
+                </div>
+                <div class="form-group">
+                    <label for="sword-mapping">Attribute Mapping (JSON)</label>
+                    <textarea class="form-control" id="sword-mapping" rows="6"></textarea>
+                    <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DC element (e.g. "dcterms:title")</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="sword-modal-save" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
 </div>
-</div>
+
+<script>
+$(document).ready(function () {
+    var API = "/api/v1/contrib/sword";
+
+    var DEFAULT_MAPPING = {
+        "245a": "dcterms:title",
+        "100a": "dcterms:creator",
+        "700a": "dcterms:contributor",
+        "520a": "dcterms:description",
+        "260b": "dcterms:publisher",
+        "260c": "dcterms:date",
+        "650a": "dcterms:subject"
+    };
+
+    var targets_data = [];
+    try {
+        targets_data = JSON.parse($("#targets_json_raw").val() || "[]");
+    } catch (e) {
+        targets_data = [];
+    }
+
+    var table = $("#sword-targets-table").kohaTable({
+        data: targets_data,
+        order: [[0, "asc"]],
+        columns: [
+            { data: "name" },
+            { data: "type" },
+            { data: "service_document_url" },
+            {
+                data: null,
+                orderable: false,
+                searchable: false,
+                render: function (data) {
+                    return '<button class="btn btn-default btn-xs sword-edit" data-id="' + data.id + '"><i class="fa fa-pencil"></i> Edit</button> '
+                         + '<button class="btn btn-danger btn-xs sword-delete" data-id="' + data.id + '"><i class="fa fa-trash"></i> Delete</button>';
+                }
+            }
+        ]
+    });
+
+    function refreshTable() {
+        $.getJSON(API + "/targets", function (data) {
+            // We need full data for the table; list_targets returns id/name/type
+            // Reload from the raw source which has full data
+            // Actually, let's just reload the page to get fresh _targets_for_display
+            location.reload();
+        });
+    }
+
+    // Add target
+    $("#sword-add-target").on("click", function () {
+        $("#sword-modal-title").text("New target");
+        $("#sword-target-id").val("");
+        $("#sword-name").val("");
+        $("#sword-type").val("dspace");
+        $("#sword-url").val("");
+        $("#sword-username").val("");
+        $("#sword-password").val("");
+        $("#sword-packaging").val("http://purl.org/net/sword/package/SimpleZip");
+        $("#sword-mapping").val(JSON.stringify(DEFAULT_MAPPING, null, 2));
+        $("#sword-test-result").html("");
+        $("#sword-target-modal").modal("show");
+    });
+
+    // Edit target
+    $("#sword-targets-table").on("click", ".sword-edit", function () {
+        var id = $(this).data("id");
+        var row = table.api().rows().data().toArray().find(function (r) { return r.id === id; });
+        if (!row) return;
+
+        $("#sword-modal-title").text("Edit target");
+        $("#sword-target-id").val(row.id);
+        $("#sword-name").val(row.name);
+        $("#sword-type").val(row.type);
+        $("#sword-url").val(row.service_document_url);
+        $("#sword-username").val(row.username);
+        $("#sword-password").val(row.password || "********");
+        $("#sword-packaging").val(row.default_packaging || "");
+        var mapping = row.attribute_mapping;
+        if (typeof mapping === "object") mapping = JSON.stringify(mapping, null, 2);
+        $("#sword-mapping").val(mapping || "{}");
+        $("#sword-test-result").html("");
+        $("#sword-target-modal").modal("show");
+    });
+
+    // Delete target
+    $("#sword-targets-table").on("click", ".sword-delete", function () {
+        var btn = $(this);
+        var id  = btn.data("id");
+        if (!confirm("Delete this target?")) return;
+
+        btn.prop("disabled", true);
+        $.ajax({
+            url: API + "/targets/" + id,
+            method: "DELETE",
+            success: function () { refreshTable(); },
+            error: function (xhr) {
+                alert("Delete failed: " + xhr.status);
+                btn.prop("disabled", false);
+            }
+        });
+    });
+
+    // Save (create or update)
+    $("#sword-modal-save").on("click", function () {
+        var btn = $(this);
+        var id  = $("#sword-target-id").val();
+        var mapping;
+        try { mapping = JSON.parse($("#sword-mapping").val()); } catch (e) { mapping = {}; }
+
+        var payload = {
+            name:                 $("#sword-name").val(),
+            type:                 $("#sword-type").val(),
+            service_document_url: $("#sword-url").val(),
+            username:             $("#sword-username").val(),
+            password:             $("#sword-password").val(),
+            default_packaging:    $("#sword-packaging").val(),
+            attribute_mapping:    mapping
+        };
+
+        var isNew  = !id;
+        var method = isNew ? "POST" : "PUT";
+        var url    = isNew ? API + "/targets" : API + "/targets/" + id;
+
+        btn.prop("disabled", true);
+        $.ajax({
+            url: url,
+            method: method,
+            contentType: "application/json",
+            data: JSON.stringify(payload),
+            success: function () {
+                $("#sword-target-modal").modal("hide");
+                refreshTable();
+            },
+            error: function (xhr) {
+                alert("Save failed: " + xhr.status);
+            },
+            complete: function () {
+                btn.prop("disabled", false);
+            }
+        });
+    });
+
+    // Test connection
+    $("#sword-test-btn").on("click", function () {
+        var btn    = $(this);
+        var result = $("#sword-test-result");
+
+        btn.prop("disabled", true);
+        result.html('<i class="fa fa-spinner fa-spin"></i> Testing...');
+
+        $.ajax({
+            url: API + "/test-connection",
+            method: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+                service_document_url: $("#sword-url").val(),
+                username:             $("#sword-username").val(),
+                password:             $("#sword-password").val()
+            }),
+            success: function (data) {
+                if (data.success) {
+                    result.html('<span class="text-success"><i class="fa fa-check"></i> Connected (' + data.collections_count + ' collection(s))</span>');
+                } else {
+                    result.html('<span class="text-danger"><i class="fa fa-times"></i> ' + $("<div>").text(data.error).html() + '</span>');
+                }
+            },
+            error: function (xhr) {
+                result.html('<span class="text-danger"><i class="fa fa-times"></i> Request failed: ' + xhr.status + '</span>');
+            },
+            complete: function () {
+                btn.prop("disabled", false);
+            }
+        });
+    });
+});
+</script>
+
+<!-- Raw JSON for initial load -->
+<textarea id="targets_json_raw" style="display:none">[%- targets_json | $raw -%]</textarea>
 
 [% INCLUDE 'intranet-bottom.inc' %]
