@@ -198,6 +198,40 @@ sub get_collections {
     };
 }
 
+=head3 get_sub_collections
+
+Fetches a nested SWORD service document for sub-collection browsing
+
+=cut
+
+sub get_sub_collections {
+    my $c = shift->openapi->valid_input or return;
+
+    my $target_id = $c->param('target_id');
+    my $body      = $c->req->json;
+
+    return try {
+        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
+        my $targets = $plugin->get_targets;
+        my ($target) = grep { $_->{id} == $target_id } @{$targets};
+
+        unless ($target) {
+            return $c->render( status => 404, openapi => { error => "Target not found" } );
+        }
+
+        my $client = SWORD::Publisher::Client->new(
+            username => $target->{username},
+            password => $target->{password},
+        );
+
+        my $collections = $client->get_service_document( $body->{url} );
+
+        return $c->render( status => 200, openapi => $collections );
+    } catch {
+        return $c->render( status => 500, openapi => { error => "Failed to fetch sub-collections: $_" } );
+    };
+}
+
 =head3 test_connection
 
 Tests connectivity to a SWORD target by fetching its service document

@@ -162,13 +162,77 @@ $(document).ready(function () {
 
                         item.append(link);
 
-                        // Show sub-service indicator
+                        // Show expandable sub-services
                         if (col.sub_services && col.sub_services.length) {
-                            item.append(
-                                $("<span>").addClass("sword-sub-indicator").text(
-                                    " (" + col.sub_services.length + " sub-collections)"
-                                )
-                            );
+                            var subContainer = $("<ul>").addClass("sword-collection-list sword-sub-collections").hide();
+                            var toggle = $("<a>")
+                                .attr("href", "#")
+                                .addClass("sword-sub-toggle")
+                                .text(" ▸ " + col.sub_services.length + " sub-collection(s)")
+                                .data("target-id", target_id)
+                                .data("urls", col.sub_services)
+                                .data("loaded", false);
+
+                            toggle.on("click", function (e) {
+                                e.preventDefault();
+                                var btn = $(this);
+                                var container = btn.siblings(".sword-sub-collections");
+
+                                if (btn.data("loaded")) {
+                                    container.toggle();
+                                    btn.text(container.is(":visible") ? " ▾ " + btn.data("urls").length + " sub-collection(s)" : " ▸ " + btn.data("urls").length + " sub-collection(s)");
+                                    return;
+                                }
+
+                                btn.text(" ⏳ Loading...");
+                                var urls = btn.data("urls");
+                                var tid  = btn.data("target-id");
+                                var pending = urls.length;
+
+                                $.each(urls, function (k, url) {
+                                    $.ajax({
+                                        url: "/api/v1/contrib/sword/targets/" + encodeURIComponent(tid) + "/sub-collections",
+                                        method: "POST",
+                                        contentType: "application/json",
+                                        data: JSON.stringify({ url: url }),
+                                        success: function (workspaces) {
+                                            $.each(workspaces, function (m, ws) {
+                                                $.each(ws.collections, function (n, subCol) {
+                                                    var subItem = $("<li>");
+                                                    var subLink = $("<a>")
+                                                        .attr("href", "#")
+                                                        .text(subCol.title)
+                                                        .data("href", subCol.href)
+                                                        .data("title", subCol.title);
+
+                                                    subLink.on("click", function (ev) {
+                                                        ev.preventDefault();
+                                                        state.collection_iri = $(this).data("href");
+                                                        state.collection_name = $(this).data("title");
+                                                        $(".sword-collection-list a").removeClass("selected");
+                                                        $(this).addClass("selected");
+                                                        showStep3();
+                                                    });
+
+                                                    subItem.append(subLink);
+                                                    container.append(subItem);
+                                                });
+                                            });
+                                        },
+                                        complete: function () {
+                                            pending--;
+                                            if (pending === 0) {
+                                                btn.data("loaded", true);
+                                                container.show();
+                                                btn.text(" ▾ " + urls.length + " sub-collection(s)");
+                                            }
+                                        }
+                                    });
+                                });
+                            });
+
+                            item.append(toggle);
+                            item.append(subContainer);
                         }
 
                         list.append(item);

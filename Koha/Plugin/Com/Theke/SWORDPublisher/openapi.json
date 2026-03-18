@@ -195,6 +195,44 @@
       }
     }
   },
+  "/targets/{target_id}/sub-collections": {
+    "post": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#get_sub_collections",
+      "operationId": "getSWORDSubCollections",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Target identifier",
+          "in": "path",
+          "name": "target_id",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "description": "Sub-service document URL",
+          "in": "body",
+          "name": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "required": ["url"],
+            "properties": {
+              "url": { "type": "string" }
+            }
+          }
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "200": { "description": "Sub-collection tree" },
+        "404": { "description": "Target not found" },
+        "500": { "description": "Internal server error" }
+      },
+      "x-koha-authorization": {
+        "permissions": { "editcatalogue": "1" }
+      }
+    }
+  },
   "/biblios/{biblio_id}/publish": {
     "post": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#publish",

@@ -69,9 +69,21 @@
     color: #1a73e8;
 }
 
-.sword-sub-indicator {
+.sword-sub-toggle {
     color: #888;
     font-size: 0.85em;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sword-sub-toggle:hover {
+    color: #555;
+}
+
+.sword-sub-collections {
+    margin-left: 15px;
+    border-left: 2px solid #ddd;
+    padding-left: 10px;
 }
 
 .sword-workspace {
