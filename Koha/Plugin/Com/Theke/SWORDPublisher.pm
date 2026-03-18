@@ -83,46 +83,8 @@ Plugin configuration method — manages SWORD targets
 
 sub configure {
     my ( $self, $args ) = @_;
-    my $cgi = $self->{'cgi'};
 
     my $template = $self->get_template( { file => 'configure.tt' } );
-
-    if ( scalar $cgi->param('op') && $cgi->param('op') eq 'cud-save' ) {
-        my $targets = decode_json( scalar $cgi->param('targets_json') // '[]' );
-        my $crypt   = Koha::Encryption->new;
-        my $schema  = Koha::Database->new->schema;
-        my $rs      = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
-
-        # Build lookup of existing passwords by id
-        my %old_pw;
-        my $existing = $rs->search;
-        while ( my $row = $existing->next ) {
-            $old_pw{ $row->id } = $row->password;
-        }
-
-        # Replace all rows
-        $rs->delete;
-
-        for my $target ( @{$targets} ) {
-            my $pw = $target->{password} // '';
-            if ( !$pw || $pw eq '********' ) {
-                $pw = $old_pw{ $target->{id} } // '';
-            } else {
-                $pw = '[ENCRYPTED]' . $crypt->encrypt_hex($pw);
-            }
-
-            $rs->create({
-                ( $target->{id} && $target->{id} =~ /^\d+$/ ? ( id => $target->{id} ) : () ),
-                name                 => $target->{name}                 // '',
-                type                 => $target->{type}                 // 'other',
-                service_document_url => $target->{service_document_url} // '',
-                username             => $target->{username}             // '',
-                password             => $pw,
-                default_packaging    => $target->{default_packaging},
-                attribute_mapping    => encode_json( $target->{attribute_mapping} // {} ),
-            });
-        }
-    }
 
     $template->param(
         targets_json => $self->_targets_for_display,

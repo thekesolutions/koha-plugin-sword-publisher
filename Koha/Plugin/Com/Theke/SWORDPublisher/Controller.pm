@@ -67,6 +67,107 @@ sub list_targets {
     };
 }
 
+=head3 add_target
+
+Creates a new SWORD target
+
+=cut
+
+sub add_target {
+    my $c = shift->openapi->valid_input or return;
+
+    my $body = $c->req->json;
+
+    return try {
+        my $crypt = Koha::Encryption->new;
+        my $rs    = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
+
+        my $row = $rs->create({
+            name                 => $body->{name}                 // '',
+            type                 => $body->{type}                 // 'other',
+            service_document_url => $body->{service_document_url} // '',
+            username             => $body->{username}             // '',
+            password             => $body->{password} ? '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} ) : '',
+            default_packaging    => $body->{default_packaging},
+            attribute_mapping    => encode_json( $body->{attribute_mapping} // {} ),
+        });
+
+        return $c->render( status => 201, openapi => { id => $row->id } );
+    } catch {
+        return $c->render( status => 500, openapi => { error => "Failed to create target: $_" } );
+    };
+}
+
+=head3 update_target
+
+Updates an existing SWORD target
+
+=cut
+
+sub update_target {
+    my $c = shift->openapi->valid_input or return;
+
+    my $target_id = $c->param('target_id');
+    my $body      = $c->req->json;
+
+    return try {
+        my $rs  = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
+        my $row = $rs->find($target_id);
+
+        unless ($row) {
+            return $c->render( status => 404, openapi => { error => "Target not found" } );
+        }
+
+        my %update = (
+            name                 => $body->{name}                 // $row->name,
+            type                 => $body->{type}                 // $row->type,
+            service_document_url => $body->{service_document_url} // $row->service_document_url,
+            username             => $body->{username}             // $row->username,
+            default_packaging    => $body->{default_packaging}    // $row->default_packaging,
+            attribute_mapping    => encode_json( $body->{attribute_mapping} // decode_json( $row->attribute_mapping // '{}' ) ),
+        );
+
+        # Only re-encrypt if password actually changed
+        if ( $body->{password} && $body->{password} ne '********' ) {
+            my $crypt = Koha::Encryption->new;
+            $update{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} );
+        }
+
+        $row->update(\%update);
+
+        return $c->render( status => 200, openapi => { id => $row->id } );
+    } catch {
+        return $c->render( status => 500, openapi => { error => "Failed to update target: $_" } );
+    };
+}
+
+=head3 delete_target
+
+Deletes a SWORD target
+
+=cut
+
+sub delete_target {
+    my $c = shift->openapi->valid_input or return;
+
+    my $target_id = $c->param('target_id');
+
+    return try {
+        my $rs  = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherTarget');
+        my $row = $rs->find($target_id);
+
+        unless ($row) {
+            return $c->render( status => 404, openapi => { error => "Target not found" } );
+        }
+
+        $row->delete;
+
+        return $c->render( status => 204, openapi => q{} );
+    } catch {
+        return $c->render( status => 500, openapi => { error => "Failed to delete target: $_" } );
+    };
+}
+
 =head3 get_collections
 
 Fetches the SWORD service document for a target and returns the collection tree

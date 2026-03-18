@@ -48,6 +48,7 @@
 
 <script>
 $(document).ready(function () {
+    var API = "/api/v1/contrib/sword";
     var targets = [];
 
     try {
@@ -59,8 +60,7 @@ $(document).ready(function () {
     renderTargets();
 
     $("#sword-add-target").on("click", function () {
-        syncFromForm();
-        targets.push({
+        var newTarget = {
             id: null,
             name: "",
             type: "dspace",
@@ -77,14 +77,9 @@ $(document).ready(function () {
                 "260c": "dcterms:date",
                 "650a": "dcterms:subject"
             }
-        });
+        };
+        targets.push(newTarget);
         renderTargets();
-    });
-
-    $("#sword-save-btn").on("click", function () {
-        syncFromForm();
-        $("#targets_json").val(JSON.stringify(targets, null, 2));
-        $("#sword-config-form").submit();
     });
 
     function renderTargets() {
@@ -94,7 +89,11 @@ $(document).ready(function () {
         $.each(targets, function (i, t) {
             var card = $('<div class="sword-target-card">');
             card.append(
-                '<h4>Target #' + (i + 1) + ' <button type="button" class="btn btn-danger btn-xs sword-remove-target" data-index="' + i + '"><i class="fa fa-trash"></i> Remove</button></h4>' +
+                '<h4>Target #' + (i + 1) +
+                ' <button type="button" class="btn btn-success btn-xs sword-save-target" data-index="' + i + '"><i class="fa fa-save"></i> Save</button>' +
+                ' <button type="button" class="btn btn-danger btn-xs sword-remove-target" data-index="' + i + '"><i class="fa fa-trash"></i> Remove</button>' +
+                ' <span class="sword-save-result"></span>' +
+                '</h4>' +
                 '<div class="form-group">' +
                 '  <label>Name</label>' +
                 '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="name" value="' + escapeAttr(t.name) + '" />' +
@@ -139,25 +138,80 @@ $(document).ready(function () {
             container.append(card);
         });
 
+        $(".sword-save-target").on("click", function () {
+            var btn    = $(this);
+            var result = btn.siblings(".sword-save-result");
+            var idx    = btn.data("index");
+            syncTarget(idx);
+            var t = targets[idx];
+
+            btn.prop("disabled", true);
+            result.html('<i class="fa fa-spinner fa-spin"></i>');
+
+            var isNew  = !t.id;
+            var method = isNew ? "POST" : "PUT";
+            var url    = isNew ? API + "/targets" : API + "/targets/" + t.id;
+
+            $.ajax({
+                url: url,
+                method: method,
+                contentType: "application/json",
+                data: JSON.stringify(t),
+                success: function (data) {
+                    if (isNew) {
+                        targets[idx].id = data.id;
+                    }
+                    result.html('<span class="text-success"><i class="fa fa-check"></i> Saved</span>');
+                    setTimeout(function () { result.html(""); }, 3000);
+                },
+                error: function (xhr) {
+                    result.html('<span class="text-danger"><i class="fa fa-times"></i> Error: ' + xhr.status + '</span>');
+                },
+                complete: function () {
+                    btn.prop("disabled", false);
+                }
+            });
+        });
+
         $(".sword-remove-target").on("click", function () {
-            syncFromForm();
-            var idx = $(this).data("index");
-            targets.splice(idx, 1);
-            renderTargets();
+            var btn = $(this);
+            var idx = btn.data("index");
+            var t   = targets[idx];
+
+            if (!confirm("Remove target" + (t.name ? " '" + t.name + "'" : "") + "?")) return;
+
+            if (t.id) {
+                btn.prop("disabled", true);
+                $.ajax({
+                    url: API + "/targets/" + t.id,
+                    method: "DELETE",
+                    success: function () {
+                        targets.splice(idx, 1);
+                        renderTargets();
+                    },
+                    error: function (xhr) {
+                        alert("Failed to delete: " + xhr.status);
+                        btn.prop("disabled", false);
+                    }
+                });
+            } else {
+                targets.splice(idx, 1);
+                renderTargets();
+            }
         });
 
         $(".sword-test-connection").on("click", function () {
-            syncFromForm();
             var btn = $(this);
             var result = btn.siblings(".sword-test-result");
             var idx = btn.data("index");
+            syncTarget(idx);
             var t = targets[idx];
 
             btn.prop("disabled", true);
             result.html('<i class="fa fa-spinner fa-spin"></i> Testing...');
 
             $.ajax({
-                url: "/api/v1/contrib/sword/test-connection",
+                url: API + "/test-connection",
                 method: "POST",
                 contentType: "application/json",
                 data: JSON.stringify({
@@ -182,18 +236,12 @@ $(document).ready(function () {
         });
     }
 
-    function syncFromForm() {
-        $(".sword-field").each(function () {
-            var idx = $(this).data("index");
+    function syncTarget(idx) {
+        $(".sword-field[data-index='" + idx + "']").each(function () {
             var field = $(this).data("field");
-            var val = $(this).val();
-
+            var val   = $(this).val();
             if (field === "attribute_mapping") {
-                try {
-                    targets[idx][field] = JSON.parse(val);
-                } catch (e) {
-                    // Keep existing if invalid JSON
-                }
+                try { targets[idx][field] = JSON.parse(val); } catch (e) {}
             } else {
                 targets[idx][field] = val;
             }
@@ -223,19 +271,6 @@ $(document).ready(function () {
         <button type="button" id="sword-add-target" class="btn btn-default">
             <i class="fa fa-plus"></i> Add Target
         </button>
-
-        <hr/>
-
-        <form id="sword-config-form" method="post">
-            <input type="hidden" name="class"  value="[% CLASS %]"/>
-            <input type="hidden" name="method" value="configure"/>
-            <input type="hidden" name="op"     value="cud-save"/>
-            <input type="hidden" name="targets_json" id="targets_json" value=""/>
-            [% INCLUDE 'csrf-token.inc' %]
-            <button type="button" id="sword-save-btn" class="btn btn-primary">
-                <i class="fa fa-save"></i> Save Configuration
-            </button>
-        </form>
     </div>
 
     <!-- Raw JSON for initial load -->
