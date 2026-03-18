@@ -26,6 +26,8 @@ use base qw(Koha::Plugins::Base);
 use Encode     qw(decode_utf8);
 use Mojo::JSON qw(decode_json encode_json);
 
+use Koha::Encryption;
+
 BEGIN {
     my $path = Module::Metadata->find_module_by_name(__PACKAGE__);
     $path =~ s!\.pm$!/lib!;
@@ -68,15 +70,26 @@ sub configure {
     my $template = $self->get_template( { file => 'configure.tt' } );
 
     if ( scalar $cgi->param('save') ) {
-        $self->store_data(
-            {
-                targets_json => scalar $cgi->param('targets_json'),
+        my $targets  = decode_json( scalar $cgi->param('targets_json') // '[]' );
+        my $existing = decode_json( $self->retrieve_data('targets_json') // '[]' );
+        my %old_pw   = map { $_->{id} => $_->{password} } @{$existing};
+        my $crypt    = Koha::Encryption->new;
+
+        for my $target ( @{$targets} ) {
+            if ( !$target->{password} || $target->{password} eq '********' ) {
+                # Unchanged — keep existing encrypted value
+                $target->{password} = $old_pw{ $target->{id} } // '';
+            } else {
+                # New or changed — encrypt
+                $target->{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $target->{password} );
             }
-        );
+        }
+
+        $self->store_data( { targets_json => encode_json($targets) } );
     }
 
     $template->param(
-        targets_json => $self->retrieve_data('targets_json') // '[]',
+        targets_json => $self->_targets_for_display,
     );
 
     $self->output_html( $template->output() );
@@ -151,15 +164,43 @@ sub intranet_head {
 
 =head3 get_targets
 
-Helper to retrieve parsed targets
+Helper to retrieve parsed targets with decrypted credentials
 
 =cut
 
 sub get_targets {
     my ($self) = @_;
 
-    my $json = $self->retrieve_data('targets_json') // '[]';
-    return decode_json($json);
+    my $json    = $self->retrieve_data('targets_json') // '[]';
+    my $targets = decode_json($json);
+    my $crypt   = Koha::Encryption->new;
+
+    for my $target ( @{$targets} ) {
+        if ( $target->{password} && $target->{password} =~ s/^\[ENCRYPTED\]// ) {
+            $target->{password} = $crypt->decrypt_hex( $target->{password} );
+        }
+    }
+
+    return $targets;
+}
+
+=head3 _targets_for_display
+
+Returns targets JSON with passwords masked for the configuration form
+
+=cut
+
+sub _targets_for_display {
+    my ($self) = @_;
+
+    my $json    = $self->retrieve_data('targets_json') // '[]';
+    my $targets = decode_json($json);
+
+    for my $target ( @{$targets} ) {
+        $target->{password} = '********' if $target->{password};
+    }
+
+    return encode_json($targets);
 }
 
 1;
