@@ -1,0 +1,85 @@
+.sword-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sword-modal-content {
+    background: #fff;
+    border-radius: 6px;
+    width: 600px;
+    max-width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.sword-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.sword-modal-header h3 {
+    margin: 0;
+}
+
+.sword-modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+}
+
+.sword-modal-body {
+    padding: 20px;
+}
+
+.sword-collection-list {
+    list-style: none;
+    padding-left: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.sword-collection-list li {
+    padding: 5px 0;
+}
+
+.sword-collection-list a {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 3px;
+    text-decoration: none;
+}
+
+.sword-collection-list a:hover,
+.sword-collection-list a.selected {
+    background-color: #e8f0fe;
+    color: #1a73e8;
+}
+
+.sword-sub-indicator {
+    color: #888;
+    font-size: 0.85em;
+}
+
+.sword-workspace {
+    margin-bottom: 15px;
+}
+
+#sword-loading {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+}

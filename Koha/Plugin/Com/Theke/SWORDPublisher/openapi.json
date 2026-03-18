@@ -1,0 +1,111 @@
+{
+  "/targets": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#list_targets",
+      "operationId": "listSWORDTargets",
+      "tags": ["sword"],
+      "produces": ["application/json"],
+      "responses": {
+        "200": {
+          "description": "List of configured SWORD targets"
+        },
+        "500": {
+          "description": "Internal server error"
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "editcatalogue": "1"
+        }
+      }
+    }
+  },
+  "/targets/{target_id}/collections": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#get_collections",
+      "operationId": "getSWORDCollections",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Target identifier",
+          "in": "path",
+          "name": "target_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "200": {
+          "description": "Collection tree from the SWORD service document"
+        },
+        "404": {
+          "description": "Target not found"
+        },
+        "500": {
+          "description": "Internal server error"
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "editcatalogue": "1"
+        }
+      }
+    }
+  },
+  "/biblios/{biblio_id}/publish": {
+    "post": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#publish",
+      "operationId": "publishToSWORD",
+      "tags": ["sword"],
+      "consumes": ["multipart/form-data"],
+      "parameters": [
+        {
+          "description": "Internal biblio identifier",
+          "in": "path",
+          "name": "biblio_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "SWORD target identifier",
+          "in": "formData",
+          "name": "target_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Collection IRI to deposit into",
+          "in": "formData",
+          "name": "collection_iri",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "File(s) to deposit",
+          "in": "formData",
+          "name": "file",
+          "required": false,
+          "type": "file"
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "201": {
+          "description": "Deposit receipt"
+        },
+        "404": {
+          "description": "Biblio or target not found"
+        },
+        "500": {
+          "description": "Internal server error"
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "editcatalogue": "1"
+        }
+      }
+    }
+  }
+}

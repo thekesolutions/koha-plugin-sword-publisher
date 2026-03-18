@@ -1,0 +1,24 @@
+{
+  "name": "koha-plugin-sword-publisher",
+  "version": "0.1.0",
+  "description": "Publish bibliographic records to institutional repositories via SWORDv2",
+  "devDependencies": {
+    "gulp": "^4.0.2",
+    "gulp-cli": "^2.3.0",
+    "gulp-run": "^1.7.1"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "kpz": "echo -n ${npm_package_name}-v${npm_package_version}.kpz",
+    "name": "echo -n ${npm_package_name}"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "author": "Theke Solutions",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "node-datetime": "^2.0.0"
+  }
+}

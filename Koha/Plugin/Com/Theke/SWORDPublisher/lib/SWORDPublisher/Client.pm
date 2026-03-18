@@ -1,0 +1,253 @@
+package SWORDPublisher::Client;
+
+# Copyright 2026 Theke Solutions
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+use Modern::Perl;
+
+use Mojo::UserAgent;
+use Mojo::Util qw(b64_encode);
+use XML::LibXML;
+use File::Temp;
+use Archive::Zip qw(:ERROR_CODES :CONSTANTS);
+use Digest::MD5;
+
+use base qw(Class::Accessor);
+
+__PACKAGE__->mk_accessors(qw(username password ua));
+
+=head1 NAME
+
+SWORDPublisher::Client - SWORDv2 protocol client
+
+=head1 SYNOPSIS
+
+    my $client = SWORDPublisher::Client->new(
+        username => 'user',
+        password => 'pass',
+    );
+
+    my $collections = $client->get_service_document($url);
+    my $receipt     = $client->deposit( %params );
+
+=cut
+
+sub new {
+    my ( $class, %args ) = @_;
+
+    my $self = $class->SUPER::new( \%args );
+    $self->ua( Mojo::UserAgent->new );
+
+    return $self;
+}
+
+=head2 get_service_document
+
+    my $collections = $client->get_service_document($service_document_url);
+
+Fetches and parses a SWORDv2 service document. Returns an arrayref of
+workspaces, each containing collections with their properties.
+
+=cut
+
+sub get_service_document {
+    my ( $self, $url ) = @_;
+
+    my $tx = $self->ua->get(
+        $url => {
+            Authorization => $self->_auth_header,
+        }
+    );
+
+    die "HTTP error fetching service document: " . $tx->result->code
+        unless $tx->result->is_success;
+
+    my $doc = XML::LibXML->load_xml( string => $tx->result->body );
+
+    my $xpc = XML::LibXML::XPathContext->new($doc);
+    $xpc->registerNs( 'app',     'http://www.w3.org/2007/app' );
+    $xpc->registerNs( 'atom',    'http://www.w3.org/2005/Atom' );
+    $xpc->registerNs( 'sword',   'http://purl.org/net/sword/terms/' );
+    $xpc->registerNs( 'dcterms', 'http://purl.org/dc/terms/' );
+
+    my @workspaces;
+
+    for my $ws_node ( $xpc->findnodes('//app:workspace') ) {
+        my $ws_title = $xpc->findvalue( 'atom:title', $ws_node ) // 'Untitled';
+
+        my @collections;
+        for my $col_node ( $xpc->findnodes( 'app:collection', $ws_node ) ) {
+            my $col_href  = $col_node->getAttribute('href');
+            my $col_title = $xpc->findvalue( 'atom:title', $col_node ) // 'Untitled';
+            my $abstract  = $xpc->findvalue( 'dcterms:abstract', $col_node ) // '';
+
+            my @accept_packaging =
+                map { $_->textContent }
+                $xpc->findnodes( 'sword:acceptPackaging', $col_node );
+
+            # Nested service documents (sub-communities in DSpace)
+            my @sub_services =
+                map { $_->textContent }
+                $xpc->findnodes( 'sword:service', $col_node );
+
+            push @collections,
+                {
+                    href             => $col_href,
+                    title            => $col_title,
+                    abstract         => $abstract,
+                    accept_packaging => \@accept_packaging,
+                    sub_services     => \@sub_services,
+                };
+        }
+
+        push @workspaces,
+            {
+                title       => $ws_title,
+                collections => \@collections,
+            };
+    }
+
+    return \@workspaces;
+}
+
+=head2 deposit
+
+    my $receipt = $client->deposit(
+        collection_iri => $col_iri,
+        atom_entry     => $atom_xml,
+        files          => \@mojo_uploads,
+        packaging      => $packaging_iri,
+    );
+
+Performs a SWORDv2 deposit. If files are provided, creates a SimpleZip and
+does a multipart deposit. Otherwise deposits metadata only.
+
+Returns a hashref with deposit receipt info.
+
+=cut
+
+sub deposit {
+    my ( $self, %args ) = @_;
+
+    my $col_iri    = $args{collection_iri};
+    my $atom_entry = $args{atom_entry};
+    my $files      = $args{files} // [];
+    my $packaging  = $args{packaging} // 'http://purl.org/net/sword/package/SimpleZip';
+
+    if ( @{$files} ) {
+        return $self->_multipart_deposit( $col_iri, $atom_entry, $files, $packaging );
+    } else {
+        return $self->_metadata_only_deposit( $col_iri, $atom_entry );
+    }
+}
+
+sub _multipart_deposit {
+    my ( $self, $col_iri, $atom_entry, $files, $packaging ) = @_;
+
+    # Create a SimpleZip from uploaded files
+    my $zip      = Archive::Zip->new;
+    my $zip_file = File::Temp->new( SUFFIX => '.zip' );
+
+    for my $upload ( @{$files} ) {
+        $zip->addString( $upload->slurp, $upload->filename );
+    }
+
+    die "Failed to write zip" unless $zip->writeToFileNamed( $zip_file->filename ) == AZ_OK;
+
+    my $zip_content = do {
+        open my $fh, '<:raw', $zip_file->filename or die "Cannot read zip: $!";
+        local $/;
+        <$fh>;
+    };
+
+    my $md5 = Digest::MD5->new;
+    $md5->add($zip_content);
+    my $md5_hex = $md5->hexdigest;
+
+    # Build multipart/related request
+    my $boundary = '===============SWORDPublisher' . time() . '==';
+
+    my $body = "--$boundary\r\n"
+        . "Content-Type: application/atom+xml; charset=\"utf-8\"\r\n"
+        . "Content-Disposition: attachment; name=\"atom\"\r\n"
+        . "MIME-Version: 1.0\r\n\r\n"
+        . $atom_entry . "\r\n"
+        . "--$boundary\r\n"
+        . "Content-Type: application/zip\r\n"
+        . "Content-Disposition: attachment; name=payload; filename=\"deposit.zip\"\r\n"
+        . "Packaging: $packaging\r\n"
+        . "Content-MD5: $md5_hex\r\n"
+        . "MIME-Version: 1.0\r\n\r\n"
+        . $zip_content . "\r\n"
+        . "--$boundary--\r\n";
+
+    my $tx = $self->ua->post(
+        $col_iri => {
+            Authorization    => $self->_auth_header,
+            'Content-Type'   => "multipart/related; boundary=\"$boundary\"; type=\"application/atom+xml\"",
+            'In-Progress'    => 'false',
+            'MIME-Version'   => '1.0',
+        } => $body
+    );
+
+    return $self->_parse_receipt($tx);
+}
+
+sub _metadata_only_deposit {
+    my ( $self, $col_iri, $atom_entry ) = @_;
+
+    my $tx = $self->ua->post(
+        $col_iri => {
+            Authorization  => $self->_auth_header,
+            'Content-Type' => 'application/atom+xml;type=entry',
+            'In-Progress'  => 'false',
+        } => $atom_entry
+    );
+
+    return $self->_parse_receipt($tx);
+}
+
+sub _parse_receipt {
+    my ( $self, $tx ) = @_;
+
+    my $res = $tx->result;
+
+    unless ( $res->is_success ) {
+        die sprintf( "SWORD deposit failed: HTTP %s - %s", $res->code, $res->body );
+    }
+
+    my $receipt = {
+        status   => $res->code,
+        location => $res->headers->location // '',
+    };
+
+    # Try to parse the deposit receipt XML
+    if ( $res->body && $res->headers->content_type =~ /xml/ ) {
+        eval {
+            my $doc = XML::LibXML->load_xml( string => $res->body );
+            my $xpc = XML::LibXML::XPathContext->new($doc);
+            $xpc->registerNs( 'atom',  'http://www.w3.org/2005/Atom' );
+            $xpc->registerNs( 'sword', 'http://purl.org/net/sword/terms/' );
+
+            $receipt->{title}     = $xpc->findvalue('//atom:title')     // '';
+            $receipt->{treatment} = $xpc->findvalue('//sword:treatment') // '';
+
+            my $alt = $xpc->findvalue('//atom:link[@rel="alternate"]/@href');
+            $receipt->{alternate_url} = $alt if $alt;
+        };
+    }
+
+    return $receipt;
+}
+
+sub _auth_header {
+    my ($self) = @_;
+
+    return 'Basic ' . b64_encode( $self->username . ':' . $self->password, '' );
+}
+
+1;

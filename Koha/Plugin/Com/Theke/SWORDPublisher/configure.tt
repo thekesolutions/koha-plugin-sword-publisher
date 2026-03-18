@@ -1,0 +1,206 @@
+[% USE raw %]
+[% USE Asset %]
+
+[% INCLUDE 'doc-head-open.inc' %]
+ <title>Koha &rsaquo; Plugins &rsaquo; SWORD Publisher &rsaquo; Configuration</title>
+[% INCLUDE 'doc-head-close.inc' %]
+
+</head>
+<body>
+[% WRAPPER 'header.inc' %]
+    [% INCLUDE 'cat-search.inc' %]
+[% END %]
+
+[% WRAPPER 'sub-header.inc' %]
+    [% WRAPPER breadcrumbs %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/admin/admin-home.pl">Administration</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item bc_active= 1 %]
+            <span>SWORD Publisher &mdash; Configuration</span>
+        [% END %]
+    [% END #/ WRAPPER breadcrumbs %]
+[% END #/ WRAPPER sub-header.inc %]
+
+<style>
+    .sword-target-card {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 15px;
+        margin-bottom: 15px;
+        background: #fafafa;
+    }
+    .sword-target-card h4 {
+        margin-top: 0;
+    }
+    .sword-mapping-table th,
+    .sword-mapping-table td {
+        padding: 4px 8px;
+    }
+    #sword-targets-editor textarea {
+        font-family: monospace;
+        font-size: 13px;
+    }
+</style>
+
+<script>
+$(document).ready(function () {
+    var targets = [];
+
+    try {
+        targets = JSON.parse($("#targets_json_raw").val() || "[]");
+    } catch (e) {
+        targets = [];
+    }
+
+    renderTargets();
+
+    $("#sword-add-target").on("click", function () {
+        targets.push({
+            id: "target_" + Date.now(),
+            name: "",
+            type: "dspace",
+            service_document_url: "",
+            username: "",
+            password: "",
+            default_packaging: "http://purl.org/net/sword/package/SimpleZip",
+            attribute_mapping: {
+                "245a": "dcterms:title",
+                "100a": "dcterms:creator",
+                "700a": "dcterms:contributor",
+                "520a": "dcterms:description",
+                "260b": "dcterms:publisher",
+                "260c": "dcterms:date",
+                "650a": "dcterms:subject"
+            }
+        });
+        renderTargets();
+    });
+
+    $("#sword-save-btn").on("click", function () {
+        syncFromForm();
+        $("#targets_json").val(JSON.stringify(targets, null, 2));
+        $("#sword-config-form").submit();
+    });
+
+    function renderTargets() {
+        var container = $("#sword-targets-list");
+        container.empty();
+
+        $.each(targets, function (i, t) {
+            var card = $('<div class="sword-target-card">');
+            card.append(
+                '<h4>Target #' + (i + 1) + ' <button type="button" class="btn btn-danger btn-xs sword-remove-target" data-index="' + i + '"><i class="fa fa-trash"></i> Remove</button></h4>' +
+                '<div class="form-group">' +
+                '  <label>Name</label>' +
+                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="name" value="' + escapeAttr(t.name) + '" />' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Type</label>' +
+                '  <select class="form-control sword-field" data-index="' + i + '" data-field="type">' +
+                '    <option value="dspace"' + (t.type === "dspace" ? " selected" : "") + '>DSpace</option>' +
+                '    <option value="ojs"' + (t.type === "ojs" ? " selected" : "") + '>OJS</option>' +
+                '    <option value="eprints"' + (t.type === "eprints" ? " selected" : "") + '>EPrints</option>' +
+                '    <option value="other"' + (t.type === "other" ? " selected" : "") + '>Other</option>' +
+                '  </select>' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Service Document URL</label>' +
+                '  <input type="url" class="form-control sword-field" data-index="' + i + '" data-field="service_document_url" value="' + escapeAttr(t.service_document_url) + '" />' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Username</label>' +
+                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="username" value="' + escapeAttr(t.username) + '" />' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Password</label>' +
+                '  <input type="password" class="form-control sword-field" data-index="' + i + '" data-field="password" value="' + escapeAttr(t.password) + '" />' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Default Packaging</label>' +
+                '  <input type="text" class="form-control sword-field" data-index="' + i + '" data-field="default_packaging" value="' + escapeAttr(t.default_packaging || "") + '" />' +
+                '</div>' +
+                '<div class="form-group">' +
+                '  <label>Attribute Mapping (JSON)</label>' +
+                '  <textarea class="form-control sword-field" data-index="' + i + '" data-field="attribute_mapping" rows="6">' + escapeHtml(JSON.stringify(t.attribute_mapping || {}, null, 2)) + '</textarea>' +
+                '  <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DC element (e.g. "dcterms:title")</small>' +
+                '</div>'
+            );
+            container.append(card);
+        });
+
+        $(".sword-remove-target").on("click", function () {
+            var idx = $(this).data("index");
+            targets.splice(idx, 1);
+            renderTargets();
+        });
+    }
+
+    function syncFromForm() {
+        $(".sword-field").each(function () {
+            var idx = $(this).data("index");
+            var field = $(this).data("field");
+            var val = $(this).val();
+
+            if (field === "attribute_mapping") {
+                try {
+                    targets[idx][field] = JSON.parse(val);
+                } catch (e) {
+                    // Keep existing if invalid JSON
+                }
+            } else {
+                targets[idx][field] = val;
+            }
+        });
+    }
+
+    function escapeAttr(s) {
+        return $("<div>").text(s || "").html().replace(/"/g, "&quot;");
+    }
+
+    function escapeHtml(s) {
+        return $("<div>").text(s || "").html();
+    }
+});
+</script>
+
+<div class="main container-fluid">
+    <div class="row">
+        <div class="col-md-10 order-md-2 order-sm-1">
+            <h1>SWORD Publisher &mdash; Configuration</h1>
+
+    <p>Configure SWORD targets (DSpace, OJS, EPrints, etc.) for publishing bibliographic records.</p>
+
+    <div id="sword-targets-editor">
+        <div id="sword-targets-list"></div>
+
+        <button type="button" id="sword-add-target" class="btn btn-default">
+            <i class="fa fa-plus"></i> Add Target
+        </button>
+
+        <hr/>
+
+        <form id="sword-config-form" method="post">
+            <input type="hidden" name="class"  value="[% CLASS %]"/>
+            <input type="hidden" name="method" value="configure"/>
+            <input type="hidden" name="save"   value="1"/>
+            <input type="hidden" name="targets_json" id="targets_json" value=""/>
+            <button type="button" id="sword-save-btn" class="btn btn-primary">
+                <i class="fa fa-save"></i> Save Configuration
+            </button>
+        </form>
+    </div>
+
+    <!-- Raw JSON for initial load -->
+    <textarea id="targets_json_raw" style="display:none">[%- targets_json | $raw -%]</textarea>
+  </div>
+  <div class="col-md-2 order-md-1 order-sm-2">
+    <div id="navmenu">&nbsp;</div>
+  </div>
+</div>
+</div>
+
+[% INCLUDE 'intranet-bottom.inc' %]
