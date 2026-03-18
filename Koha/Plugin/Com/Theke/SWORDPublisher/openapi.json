@@ -20,27 +20,32 @@
       }
     }
   },
-  "/targets/{target_id}/test": {
-    "get": {
+  "/test-connection": {
+    "post": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#test_connection",
-      "operationId": "testSWORDTarget",
+      "operationId": "testSWORDConnection",
       "tags": ["sword"],
       "parameters": [
         {
-          "description": "Target identifier",
-          "in": "path",
-          "name": "target_id",
+          "description": "Connection details to test",
+          "in": "body",
+          "name": "body",
           "required": true,
-          "type": "string"
+          "schema": {
+            "type": "object",
+            "required": ["service_document_url", "username", "password"],
+            "properties": {
+              "service_document_url": { "type": "string" },
+              "username": { "type": "string" },
+              "password": { "type": "string" }
+            }
+          }
         }
       ],
       "produces": ["application/json"],
       "responses": {
         "200": {
           "description": "Connection test result"
-        },
-        "404": {
-          "description": "Target not found"
         }
       },
       "x-koha-authorization": {

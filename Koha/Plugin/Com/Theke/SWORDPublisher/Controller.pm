@@ -109,23 +109,15 @@ Tests connectivity to a SWORD target by fetching its service document
 sub test_connection {
     my $c = shift->openapi->valid_input or return;
 
-    my $target_id = $c->param('target_id');
+    my $body = $c->req->json;
 
     return try {
-        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my $targets = $plugin->get_targets;
-        my ($target) = grep { $_->{id} eq $target_id } @{$targets};
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
-
         my $client = SWORDPublisher::Client->new(
-            username => $target->{username},
-            password => $target->{password},
+            username => $body->{username},
+            password => $body->{password},
         );
 
-        my $workspaces = $client->get_service_document( $target->{service_document_url} );
+        my $workspaces = $client->get_service_document( $body->{service_document_url} );
         my $count = 0;
         $count += scalar @{ $_->{collections} // [] } for @{$workspaces};
 

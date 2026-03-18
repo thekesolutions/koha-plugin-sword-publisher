@@ -121,7 +121,7 @@ $(document).ready(function () {
                 '  <input type="password" class="form-control sword-field" data-index="' + i + '" data-field="password" value="' + escapeAttr(t.password) + '" />' +
                 '</div>' +
                 '<div class="form-group">' +
-                '  <button type="button" class="btn btn-default btn-sm sword-test-connection" data-target-id="' + escapeAttr(t.id) + '">' +
+                '  <button type="button" class="btn btn-default btn-sm sword-test-connection" data-index="' + i + '">' +
                 '    <i class="fa fa-plug"></i> Test Connection' +
                 '  </button> ' +
                 '  <span class="sword-test-result"></span>' +
@@ -147,16 +147,24 @@ $(document).ready(function () {
         });
 
         $(".sword-test-connection").on("click", function () {
+            syncFromForm();
             var btn = $(this);
             var result = btn.siblings(".sword-test-result");
-            var targetId = btn.data("target-id");
+            var idx = btn.data("index");
+            var t = targets[idx];
 
             btn.prop("disabled", true);
             result.html('<i class="fa fa-spinner fa-spin"></i> Testing...');
 
             $.ajax({
-                url: "/api/v1/contrib/sword/targets/" + encodeURIComponent(targetId) + "/test",
-                method: "GET",
+                url: "/api/v1/contrib/sword/test-connection",
+                method: "POST",
+                contentType: "application/json",
+                data: JSON.stringify({
+                    service_document_url: t.service_document_url,
+                    username: t.username,
+                    password: t.password
+                }),
                 success: function (data) {
                     if (data.success) {
                         result.html('<span class="text-success"><i class="fa fa-check"></i> Connected (' + data.collections_count + ' collection(s))</span>');
