@@ -279,6 +279,7 @@ $(document).ready(function () {
             method: "POST",
             contentType: "application/json",
             data: JSON.stringify({
+                target_id:            $("#sword-target-id").val() || undefined,
                 service_document_url: $("#sword-url").val(),
                 username:             $("#sword-username").val(),
                 password:             $("#sword-password").val()

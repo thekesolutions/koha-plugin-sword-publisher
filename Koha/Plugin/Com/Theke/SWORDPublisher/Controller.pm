@@ -207,12 +207,20 @@ Tests connectivity to a SWORD target by fetching its service document
 sub test_connection {
     my $c = shift->openapi->valid_input or return;
 
-    my $body = $c->req->json;
+    my $body     = $c->req->json;
+    my $password = $body->{password};
+
+    # Resolve masked password from stored target
+    if ( $password eq '********' && $body->{target_id} ) {
+        my $plugin = Koha::Plugin::Com::Theke::SWORDPublisher->new;
+        my ($target) = grep { $_->{id} == $body->{target_id} } @{ $plugin->get_targets };
+        $password = $target->{password} if $target;
+    }
 
     return try {
         my $client = SWORD::Publisher::Client->new(
             username => $body->{username},
-            password => $body->{password},
+            password => $password,
         );
 
         my $workspaces = $client->get_service_document( $body->{service_document_url} );
