@@ -59,6 +59,7 @@ $(document).ready(function () {
     renderTargets();
 
     $("#sword-add-target").on("click", function () {
+        syncFromForm();
         targets.push({
             id: "target_" + Date.now(),
             name: "",
@@ -139,6 +140,7 @@ $(document).ready(function () {
         });
 
         $(".sword-remove-target").on("click", function () {
+            syncFromForm();
             var idx = $(this).data("index");
             targets.splice(idx, 1);
             renderTargets();
@@ -219,8 +221,9 @@ $(document).ready(function () {
         <form id="sword-config-form" method="post">
             <input type="hidden" name="class"  value="[% CLASS %]"/>
             <input type="hidden" name="method" value="configure"/>
-            <input type="hidden" name="save"   value="1"/>
+            <input type="hidden" name="op"     value="cud-save"/>
             <input type="hidden" name="targets_json" id="targets_json" value=""/>
+            [% INCLUDE 'csrf-token.inc' %]
             <button type="button" id="sword-save-btn" class="btn btn-primary">
                 <i class="fa fa-save"></i> Save Configuration
             </button>

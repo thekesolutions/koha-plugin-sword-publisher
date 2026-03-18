@@ -69,7 +69,7 @@ sub configure {
 
     my $template = $self->get_template( { file => 'configure.tt' } );
 
-    if ( scalar $cgi->param('save') ) {
+    if ( scalar $cgi->param('op') && $cgi->param('op') eq 'cud-save' ) {
         my $targets  = decode_json( scalar $cgi->param('targets_json') // '[]' );
         my $existing = decode_json( $self->retrieve_data('targets_json') // '[]' );
         my %old_pw   = map { $_->{id} => $_->{password} } @{$existing};
