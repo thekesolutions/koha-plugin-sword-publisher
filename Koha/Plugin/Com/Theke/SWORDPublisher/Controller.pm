@@ -26,6 +26,7 @@ use Try::Tiny;
 use Mojo::JSON qw(decode_json encode_json);
 
 use Koha::Biblios;
+use Koha::Database;
 
 use Koha::Plugin::Com::Theke::SWORDPublisher;
 
@@ -187,9 +188,57 @@ sub publish {
                 // 'http://purl.org/net/sword/package/SimpleZip',
         );
 
+        # Record deposit history
+        Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherDeposit')->create({
+            biblio_id      => $biblio_id,
+            target_id      => $target_id,
+            collection_iri => $collection_iri,
+            location       => $receipt->{location},
+            alternate_url  => $receipt->{alternate_url},
+            status         => $receipt->{status},
+            treatment      => $receipt->{treatment},
+        });
+
         return $c->render( status => 201, openapi => $receipt );
     } catch {
         return $c->render( status => 500, openapi => { error => "Deposit failed: $_" } );
+    };
+}
+
+=head3 list_deposits
+
+Returns deposit history, optionally filtered by biblio_id
+
+=cut
+
+sub list_deposits {
+    my $c = shift->openapi->valid_input or return;
+
+    return try {
+        my $rs = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherDeposit');
+
+        my %filter;
+        $filter{biblio_id} = $c->param('biblio_id') if $c->param('biblio_id');
+
+        my @deposits;
+        my $results = $rs->search( \%filter, { order_by => { -desc => 'timestamp' } } );
+        while ( my $row = $results->next ) {
+            push @deposits, {
+                id             => $row->id,
+                biblio_id      => $row->biblio_id,
+                target_id      => $row->target_id,
+                collection_iri => $row->collection_iri,
+                location       => $row->location,
+                alternate_url  => $row->alternate_url,
+                status         => $row->status,
+                treatment      => $row->treatment,
+                timestamp      => $row->timestamp . '',
+            };
+        }
+
+        return $c->render( status => 200, openapi => \@deposits );
+    } catch {
+        return $c->render( status => 500, openapi => { error => "Unhandled exception: $_" } );
     };
 }
 

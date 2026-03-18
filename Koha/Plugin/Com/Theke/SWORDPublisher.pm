@@ -38,10 +38,15 @@ BEGIN {
     unshift @INC, $path;
 
     require Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget;
+    require Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit;
 
     Koha::Schema->register_class(
         KohaPluginComThekeSwordpublisherTarget =>
             'Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget'
+    );
+    Koha::Schema->register_class(
+        KohaPluginComThekeSwordpublisherDeposit =>
+            'Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit'
     );
 
     Koha::Database->schema( { new => 1 } );
@@ -148,6 +153,27 @@ sub install {
                 `default_packaging`    TEXT DEFAULT NULL,
                 `attribute_mapping`    TEXT DEFAULT NULL,
                 PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        });
+    }
+
+    my $deposits = $self->get_qualified_table_name('deposits');
+
+    unless ( _table_exists($deposits) ) {
+        $dbh->do(qq{
+            CREATE TABLE $deposits (
+                `id`             INT(11) NOT NULL AUTO_INCREMENT,
+                `biblio_id`      INT(11) NOT NULL,
+                `target_id`      INT(11) NOT NULL,
+                `collection_iri` TEXT NOT NULL,
+                `location`       TEXT DEFAULT NULL,
+                `alternate_url`  TEXT DEFAULT NULL,
+                `status`         VARCHAR(50) NOT NULL,
+                `treatment`      TEXT DEFAULT NULL,
+                `timestamp`      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                KEY `biblio_id` (`biblio_id`),
+                KEY `target_id` (`target_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         });
     }

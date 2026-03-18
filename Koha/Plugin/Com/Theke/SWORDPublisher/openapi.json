@@ -1,4 +1,34 @@
 {
+  "/deposits": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#list_deposits",
+      "operationId": "listSWORDDeposits",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Filter by biblio identifier",
+          "in": "query",
+          "name": "biblio_id",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "200": {
+          "description": "List of deposit records"
+        },
+        "500": {
+          "description": "Internal server error"
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "editcatalogue": "1"
+        }
+      }
+    }
+  },
   "/targets": {
     "get": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#list_targets",
