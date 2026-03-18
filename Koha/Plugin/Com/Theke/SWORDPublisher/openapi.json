@@ -20,6 +20,36 @@
       }
     }
   },
+  "/targets/{target_id}/test": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#test_connection",
+      "operationId": "testSWORDTarget",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Target identifier",
+          "in": "path",
+          "name": "target_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "200": {
+          "description": "Connection test result"
+        },
+        "404": {
+          "description": "Target not found"
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "editcatalogue": "1"
+        }
+      }
+    }
+  },
   "/targets/{target_id}/collections": {
     "get": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#get_collections",

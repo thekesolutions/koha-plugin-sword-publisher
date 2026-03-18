@@ -100,6 +100,50 @@ sub get_collections {
     };
 }
 
+=head3 test_connection
+
+Tests connectivity to a SWORD target by fetching its service document
+
+=cut
+
+sub test_connection {
+    my $c = shift->openapi->valid_input or return;
+
+    my $target_id = $c->param('target_id');
+
+    return try {
+        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
+        my $targets = $plugin->get_targets;
+        my ($target) = grep { $_->{id} eq $target_id } @{$targets};
+
+        unless ($target) {
+            return $c->render( status => 404, openapi => { error => "Target not found" } );
+        }
+
+        my $client = SWORDPublisher::Client->new(
+            username => $target->{username},
+            password => $target->{password},
+        );
+
+        my $workspaces = $client->get_service_document( $target->{service_document_url} );
+        my $count = 0;
+        $count += scalar @{ $_->{collections} // [] } for @{$workspaces};
+
+        return $c->render(
+            status  => 200,
+            openapi => {
+                success           => Mojo::JSON->true,
+                collections_count => $count,
+            }
+        );
+    } catch {
+        return $c->render(
+            status  => 200,
+            openapi => { success => Mojo::JSON->false, error => "$_" }
+        );
+    };
+}
+
 =head3 publish
 
 Deposits a biblio's metadata and uploaded files to a SWORD collection
