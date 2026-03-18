@@ -291,7 +291,7 @@ sub publish {
         my $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
 
         # Collect uploaded files
-        my @uploads = $c->req->every_upload('file');
+        my @uploads = map { ref $_ eq 'ARRAY' ? @$_ : $_ } $c->req->every_upload('file');
 
         my $receipt = $target->client->deposit(
             collection_iri => $collection_iri,

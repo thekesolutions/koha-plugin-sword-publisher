@@ -9,6 +9,7 @@ package SWORD::Publisher::Client;
 
 use Modern::Perl;
 
+use Encode;
 use Mojo::UserAgent;
 use Mojo::Util qw(b64_encode);
 use XML::LibXML;
@@ -169,30 +170,34 @@ sub _multipart_deposit {
     my $md5_hex = $md5->hexdigest;
 
     # Build multipart/related request
-    my $boundary = '===============SWORDPublisher' . time() . '==';
+    my $boundary = 'SWORDPublisher' . time();
+
+    my $atom_bytes = Encode::encode('UTF-8', $atom_entry);
 
     my $body = "--$boundary\r\n"
         . "Content-Type: application/atom+xml; charset=\"utf-8\"\r\n"
-        . "Content-Disposition: attachment; name=\"atom\"\r\n"
-        . "MIME-Version: 1.0\r\n\r\n"
-        . $atom_entry . "\r\n"
+        . "Content-Disposition: form-data; name=atom\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . "\r\n"
+        . $atom_bytes . "\r\n"
         . "--$boundary\r\n"
         . "Content-Type: application/zip\r\n"
-        . "Content-Disposition: attachment; name=payload; filename=\"deposit.zip\"\r\n"
-        . "Packaging: $packaging\r\n"
+        . "Content-Disposition: form-data; name=payload; filename=\"deposit.zip\"\r\n"
         . "Content-MD5: $md5_hex\r\n"
-        . "MIME-Version: 1.0\r\n\r\n"
+        . "Packaging: $packaging\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . "\r\n"
         . $zip_content . "\r\n"
         . "--$boundary--\r\n";
 
-    my $tx = $self->ua->post(
-        $col_iri => {
-            Authorization    => $self->_auth_header,
-            'Content-Type'   => "multipart/related; boundary=\"$boundary\"; type=\"application/atom+xml\"",
-            'In-Progress'    => 'false',
-            'MIME-Version'   => '1.0',
-        } => $body
-    );
+    my $tx = $self->ua->build_tx( POST => $col_iri => {
+        Authorization  => $self->_auth_header,
+        'Content-Type' => "multipart/related; boundary=$boundary; type=\"application/atom+xml\"",
+        'In-Progress'  => 'false',
+        'MIME-Version' => '1.0',
+    });
+    $tx->req->body($body);
+    $tx = $self->ua->start($tx);
 
     return $self->_parse_receipt($tx);
 }
