@@ -61,7 +61,7 @@ $(document).ready(function () {
     $("#sword-add-target").on("click", function () {
         syncFromForm();
         targets.push({
-            id: "target_" + Date.now(),
+            id: null,
             name: "",
             type: "dspace",
             service_document_url: "",

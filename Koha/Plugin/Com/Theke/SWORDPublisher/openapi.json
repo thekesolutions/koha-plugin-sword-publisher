@@ -66,7 +66,7 @@
           "in": "path",
           "name": "target_id",
           "required": true,
-          "type": "string"
+          "type": "integer"
         }
       ],
       "produces": ["application/json"],
@@ -107,7 +107,7 @@
           "in": "formData",
           "name": "target_id",
           "required": true,
-          "type": "string"
+          "type": "integer"
         },
         {
           "description": "Collection IRI to deposit into",

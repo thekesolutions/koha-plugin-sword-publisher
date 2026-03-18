@@ -24,14 +24,27 @@ use utf8;
 use base qw(Koha::Plugins::Base);
 
 use Encode     qw(decode_utf8);
+use Module::Metadata;
 use Mojo::JSON qw(decode_json encode_json);
 
+use C4::Context;
+use Koha::Database;
 use Koha::Encryption;
+use Koha::Schema;
 
 BEGIN {
     my $path = Module::Metadata->find_module_by_name(__PACKAGE__);
     $path =~ s!\.pm$!/lib!;
     unshift @INC, $path;
+
+    require Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget;
+
+    Koha::Schema->register_class(
+        KohaPluginComThekeSwordpublisherTarget =>
+            'Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget'
+    );
+
+    Koha::Database->schema( { new => 1 } );
 }
 
 our $VERSION = "0.0.0";
@@ -70,22 +83,40 @@ sub configure {
     my $template = $self->get_template( { file => 'configure.tt' } );
 
     if ( scalar $cgi->param('op') && $cgi->param('op') eq 'cud-save' ) {
-        my $targets  = decode_json( scalar $cgi->param('targets_json') // '[]' );
-        my $existing = decode_json( $self->retrieve_data('targets_json') // '[]' );
-        my %old_pw   = map { $_->{id} => $_->{password} } @{$existing};
-        my $crypt    = Koha::Encryption->new;
+        my $targets = decode_json( scalar $cgi->param('targets_json') // '[]' );
+        my $crypt   = Koha::Encryption->new;
+        my $schema  = Koha::Database->new->schema;
+        my $rs      = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
 
-        for my $target ( @{$targets} ) {
-            if ( !$target->{password} || $target->{password} eq '********' ) {
-                # Unchanged — keep existing encrypted value
-                $target->{password} = $old_pw{ $target->{id} } // '';
-            } else {
-                # New or changed — encrypt
-                $target->{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $target->{password} );
-            }
+        # Build lookup of existing passwords by id
+        my %old_pw;
+        my $existing = $rs->search;
+        while ( my $row = $existing->next ) {
+            $old_pw{ $row->id } = $row->password;
         }
 
-        $self->store_data( { targets_json => encode_json($targets) } );
+        # Replace all rows
+        $rs->delete;
+
+        for my $target ( @{$targets} ) {
+            my $pw = $target->{password} // '';
+            if ( !$pw || $pw eq '********' ) {
+                $pw = $old_pw{ $target->{id} } // '';
+            } else {
+                $pw = '[ENCRYPTED]' . $crypt->encrypt_hex($pw);
+            }
+
+            $rs->create({
+                ( $target->{id} && $target->{id} =~ /^\d+$/ ? ( id => $target->{id} ) : () ),
+                name                 => $target->{name}                 // '',
+                type                 => $target->{type}                 // 'other',
+                service_document_url => $target->{service_document_url} // '',
+                username             => $target->{username}             // '',
+                password             => $pw,
+                default_packaging    => $target->{default_packaging},
+                attribute_mapping    => encode_json( $target->{attribute_mapping} // {} ),
+            });
+        }
     }
 
     $template->param(
@@ -102,7 +133,24 @@ sub configure {
 sub install {
     my ($self) = @_;
 
-    $self->store_data( { targets_json => '[]' } );
+    my $dbh   = C4::Context->dbh;
+    my $table = $self->get_qualified_table_name('targets');
+
+    unless ( _table_exists($table) ) {
+        $dbh->do(qq{
+            CREATE TABLE $table (
+                `id`                   INT(11) NOT NULL AUTO_INCREMENT,
+                `name`                 VARCHAR(191) NOT NULL,
+                `type`                 VARCHAR(50) NOT NULL DEFAULT 'other',
+                `service_document_url` TEXT NOT NULL,
+                `username`             VARCHAR(191) NOT NULL,
+                `password`             TEXT NOT NULL,
+                `default_packaging`    TEXT DEFAULT NULL,
+                `attribute_mapping`    TEXT DEFAULT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        });
+    }
 
     return 1;
 }
@@ -171,17 +219,30 @@ Helper to retrieve parsed targets with decrypted credentials
 sub get_targets {
     my ($self) = @_;
 
-    my $json    = $self->retrieve_data('targets_json') // '[]';
-    my $targets = decode_json($json);
-    my $crypt   = Koha::Encryption->new;
+    my $schema = Koha::Database->new->schema;
+    my $rs     = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
+    my $crypt  = Koha::Encryption->new;
 
-    for my $target ( @{$targets} ) {
-        if ( $target->{password} && $target->{password} =~ s/^\[ENCRYPTED\]// ) {
-            $target->{password} = $crypt->decrypt_hex( $target->{password} );
+    my @targets;
+    while ( my $row = $rs->search->next ) {
+        my $pw = $row->password // '';
+        if ( $pw =~ s/^\[ENCRYPTED\]// ) {
+            $pw = $crypt->decrypt_hex($pw);
         }
+
+        push @targets, {
+            id                   => $row->id,
+            name                 => $row->name,
+            type                 => $row->type,
+            service_document_url => $row->service_document_url,
+            username             => $row->username,
+            password             => $pw,
+            default_packaging    => $row->default_packaging,
+            attribute_mapping    => decode_json( $row->attribute_mapping // '{}' ),
+        };
     }
 
-    return $targets;
+    return \@targets;
 }
 
 =head3 _targets_for_display
@@ -193,14 +254,39 @@ Returns targets JSON with passwords masked for the configuration form
 sub _targets_for_display {
     my ($self) = @_;
 
-    my $json    = $self->retrieve_data('targets_json') // '[]';
-    my $targets = decode_json($json);
+    my $schema = Koha::Database->new->schema;
+    my $rs     = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
 
-    for my $target ( @{$targets} ) {
-        $target->{password} = '********' if $target->{password};
+    my @targets;
+    while ( my $row = $rs->search->next ) {
+        push @targets, {
+            id                   => $row->id,
+            name                 => $row->name,
+            type                 => $row->type,
+            service_document_url => $row->service_document_url,
+            username             => $row->username,
+            password             => $row->password ? '********' : '',
+            default_packaging    => $row->default_packaging,
+            attribute_mapping    => decode_json( $row->attribute_mapping // '{}' ),
+        };
     }
 
-    return encode_json($targets);
+    return encode_json(\@targets);
+}
+
+=head3 _table_exists (helper)
+
+=cut
+
+sub _table_exists {
+    my ($table) = @_;
+    eval {
+        C4::Context->dbh->{PrintError} = 0;
+        C4::Context->dbh->{RaiseError} = 1;
+        C4::Context->dbh->do(qq{SELECT * FROM $table WHERE 1 = 0 });
+    };
+    return 1 unless $@;
+    return 0;
 }
 
 1;

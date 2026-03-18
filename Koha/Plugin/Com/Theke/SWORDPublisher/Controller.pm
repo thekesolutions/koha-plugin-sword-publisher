@@ -81,7 +81,7 @@ sub get_collections {
         my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
         my $targets = $plugin->get_targets;
 
-        my ($target) = grep { $_->{id} eq $target_id } @{$targets};
+        my ($target) = grep { $_->{id} == $target_id } @{$targets};
 
         unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
@@ -159,7 +159,7 @@ sub publish {
         my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
         my $targets = $plugin->get_targets;
 
-        my ($target) = grep { $_->{id} eq $target_id } @{$targets};
+        my ($target) = grep { $_->{id} == $target_id } @{$targets};
 
         unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );

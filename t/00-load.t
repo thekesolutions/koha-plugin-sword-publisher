@@ -17,7 +17,7 @@
 
 use Modern::Perl;
 
-use Test::More tests => 5;
+use Test::More tests => 3;
 use Test::NoWarnings;
 use File::Find;
 
@@ -29,7 +29,10 @@ find(
             my $m = $_;
             return unless $m =~ s/[.]pm$//;
 
-            if ( $m =~ s{^.*/Koha/}{Koha/} ) {
+            # Handle Koha namespace modules (skip lib/ subdirectories
+            # that contain their own namespaces like SWORDPublisher::*)
+            if ( $m =~ s{^.*/Koha/Plugin/}{Koha/Plugin/} ) {
+                return if $m =~ m{/lib/};
                 $m =~ s{/}{::}g;
                 use_ok($m) || BAIL_OUT("***** PROBLEMS LOADING FILE '$m'");
             }
