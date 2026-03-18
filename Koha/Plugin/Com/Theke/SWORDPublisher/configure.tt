@@ -171,6 +171,8 @@ $(document).ready(function () {
         });
     }
 
+    var targetModal = new bootstrap.Modal(document.getElementById("sword-target-modal"));
+
     // Add target
     $("#sword-add-target").on("click", function () {
         $("#sword-modal-title").text("New target");
@@ -183,7 +185,7 @@ $(document).ready(function () {
         $("#sword-packaging").val("http://purl.org/net/sword/package/SimpleZip");
         $("#sword-mapping").val(JSON.stringify(DEFAULT_MAPPING, null, 2));
         $("#sword-test-result").html("");
-        $("#sword-target-modal").modal("show");
+        targetModal.show();
     });
 
     // Edit target
@@ -204,7 +206,7 @@ $(document).ready(function () {
         if (typeof mapping === "object") mapping = JSON.stringify(mapping, null, 2);
         $("#sword-mapping").val(mapping || "{}");
         $("#sword-test-result").html("");
-        $("#sword-target-modal").modal("show");
+        targetModal.show();
     });
 
     // Delete target
@@ -253,7 +255,7 @@ $(document).ready(function () {
             contentType: "application/json",
             data: JSON.stringify(payload),
             success: function () {
-                $("#sword-target-modal").modal("hide");
+                targetModal.hide();
                 refreshTable();
             },
             error: function (xhr) {
@@ -267,7 +269,7 @@ $(document).ready(function () {
 
     // Cancel button
     $("#sword-modal-cancel").on("click", function () {
-        $("#sword-target-modal").modal("hide");
+        targetModal.hide();
     });
 
     // Test connection
