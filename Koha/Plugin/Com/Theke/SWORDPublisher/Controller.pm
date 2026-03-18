@@ -27,9 +27,6 @@ use Mojo::JSON qw(decode_json encode_json);
 
 use Koha::Biblios;
 use Koha::Database;
-use Koha::Encryption;
-
-use Koha::Plugin::Com::Theke::SWORDPublisher;
 
 use SWORD::Publisher::Client;
 use SWORD::Publisher::MetadataConverter;
@@ -176,21 +173,13 @@ sub get_collections {
     my $target_id = $c->param('target_id');
 
     return try {
-        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my $targets = $plugin->get_targets;
-
-        my ($target) = grep { $_->{id} == $target_id } @{$targets};
+        my $target = SWORD::Publisher::Targets->find($target_id);
 
         unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
         }
 
-        my $client = SWORD::Publisher::Client->new(
-            username => $target->{username},
-            password => $target->{password},
-        );
-
-        my $collections = $client->get_service_document( $target->{service_document_url} );
+        my $collections = $target->client->get_service_document( $target->service_document_url );
 
         return $c->render( status => 200, openapi => $collections );
     } catch {
@@ -211,20 +200,13 @@ sub get_sub_collections {
     my $body      = $c->req->json;
 
     return try {
-        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my $targets = $plugin->get_targets;
-        my ($target) = grep { $_->{id} == $target_id } @{$targets};
+        my $target = SWORD::Publisher::Targets->find($target_id);
 
         unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
         }
 
-        my $client = SWORD::Publisher::Client->new(
-            username => $target->{username},
-            password => $target->{password},
-        );
-
-        my $collections = $client->get_service_document( $body->{url} );
+        my $collections = $target->client->get_service_document( $body->{url} );
 
         return $c->render( status => 200, openapi => $collections );
     } catch {
@@ -241,20 +223,20 @@ Tests connectivity to a SWORD target by fetching its service document
 sub test_connection {
     my $c = shift->openapi->valid_input or return;
 
-    my $body     = $c->req->json;
-    my $password = $body->{password};
-
-    # Resolve masked password from stored target
-    if ( $password eq '********' && $body->{target_id} ) {
-        my $plugin = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my ($target) = grep { $_->{id} == $body->{target_id} } @{ $plugin->get_targets };
-        $password = $target->{password} if $target;
-    }
+    my $body = $c->req->json;
 
     return try {
-        my $client = SWORD::Publisher::Client->new(
+        my $client;
+
+        # For saved targets with masked password, use stored credentials
+        if ( $body->{password} eq '********' && $body->{target_id} ) {
+            my $target = SWORD::Publisher::Targets->find( $body->{target_id} );
+            $client = $target->client if $target;
+        }
+
+        $client //= SWORD::Publisher::Client->new(
             username => $body->{username},
-            password => $password,
+            password => $body->{password},
         );
 
         my $workspaces = $client->get_service_document( $body->{service_document_url} );
@@ -296,10 +278,7 @@ sub publish {
     }
 
     return try {
-        my $plugin  = Koha::Plugin::Com::Theke::SWORDPublisher->new;
-        my $targets = $plugin->get_targets;
-
-        my ($target) = grep { $_->{id} == $target_id } @{$targets};
+        my $target = SWORD::Publisher::Targets->find($target_id);
 
         unless ($target) {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
@@ -308,22 +287,17 @@ sub publish {
         # Convert MARC to Atom Entry with DC terms
         my $record    = $biblio->metadata->record;
         my $converter = SWORD::Publisher::MetadataConverter->new;
-        my $atom_entry =
-            $converter->marc_to_atom_entry( $record, $target->{attribute_mapping} // {} );
+        my $mapping   = decode_json( $target->attribute_mapping // '{}' );
+        my $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
 
         # Collect uploaded files
         my @uploads = $c->req->every_upload('file');
 
-        my $client = SWORD::Publisher::Client->new(
-            username => $target->{username},
-            password => $target->{password},
-        );
-
-        my $receipt = $client->deposit(
+        my $receipt = $target->client->deposit(
             collection_iri => $collection_iri,
             atom_entry     => $atom_entry,
             files          => \@uploads,
-            packaging      => $target->{default_packaging}
+            packaging      => $target->default_packaging
                 // 'http://purl.org/net/sword/package/SimpleZip',
         );
 
