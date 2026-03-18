@@ -29,8 +29,8 @@ use Koha::Biblios;
 
 use Koha::Plugin::Com::Theke::SWORDPublisher;
 
-use SWORDPublisher::Client;
-use SWORDPublisher::MetadataConverter;
+use SWORD::Publisher::Client;
+use SWORD::Publisher::MetadataConverter;
 
 =head1 Koha::Plugin::Com::Theke::SWORDPublisher::Controller
 
@@ -87,7 +87,7 @@ sub get_collections {
             return $c->render( status => 404, openapi => { error => "Target not found" } );
         }
 
-        my $client = SWORDPublisher::Client->new(
+        my $client = SWORD::Publisher::Client->new(
             username => $target->{username},
             password => $target->{password},
         );
@@ -112,7 +112,7 @@ sub test_connection {
     my $body = $c->req->json;
 
     return try {
-        my $client = SWORDPublisher::Client->new(
+        my $client = SWORD::Publisher::Client->new(
             username => $body->{username},
             password => $body->{password},
         );
@@ -167,14 +167,14 @@ sub publish {
 
         # Convert MARC to Atom Entry with DC terms
         my $record    = $biblio->metadata->record;
-        my $converter = SWORDPublisher::MetadataConverter->new;
+        my $converter = SWORD::Publisher::MetadataConverter->new;
         my $atom_entry =
             $converter->marc_to_atom_entry( $record, $target->{attribute_mapping} // {} );
 
         # Collect uploaded files
         my @uploads = $c->req->every_upload('file');
 
-        my $client = SWORDPublisher::Client->new(
+        my $client = SWORD::Publisher::Client->new(
             username => $target->{username},
             password => $target->{password},
         );

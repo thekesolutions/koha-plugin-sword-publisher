@@ -1,4 +1,4 @@
-package SWORDPublisher::MetadataConverter;
+package SWORD::Publisher::MetadataConverter;
 
 # Copyright 2026 Theke Solutions
 #
@@ -15,11 +15,11 @@ use XML::Writer;
 
 =head1 NAME
 
-SWORDPublisher::MetadataConverter - MARC to Atom Entry converter
+SWORD::Publisher::MetadataConverter - MARC to Atom Entry converter
 
 =head1 SYNOPSIS
 
-    my $converter  = SWORDPublisher::MetadataConverter->new;
+    my $converter  = SWORD::Publisher::MetadataConverter->new;
     my $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
 
 =head1 DESCRIPTION

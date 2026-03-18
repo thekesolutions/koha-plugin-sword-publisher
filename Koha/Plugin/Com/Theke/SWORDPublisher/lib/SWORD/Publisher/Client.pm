@@ -1,4 +1,4 @@
-package SWORDPublisher::Client;
+package SWORD::Publisher::Client;
 
 # Copyright 2026 Theke Solutions
 #
@@ -22,11 +22,11 @@ __PACKAGE__->mk_accessors(qw(username password ua));
 
 =head1 NAME
 
-SWORDPublisher::Client - SWORDv2 protocol client
+SWORD::Publisher::Client - SWORDv2 protocol client
 
 =head1 SYNOPSIS
 
-    my $client = SWORDPublisher::Client->new(
+    my $client = SWORD::Publisher::Client->new(
         username => 'user',
         password => 'pass',
     );
