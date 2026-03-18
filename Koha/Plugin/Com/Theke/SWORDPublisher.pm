@@ -50,6 +50,8 @@ BEGIN {
     );
 
     Koha::Database->schema( { new => 1 } );
+
+    require SWORD::Publisher::Targets;
 }
 
 our $VERSION = "0.0.0";
@@ -207,26 +209,25 @@ Helper to retrieve parsed targets with decrypted credentials
 sub get_targets {
     my ($self) = @_;
 
-    my $schema = Koha::Database->new->schema;
-    my $rs     = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
     my $crypt  = Koha::Encryption->new;
-
     my @targets;
-    while ( my $row = $rs->search->next ) {
-        my $pw = $row->password // '';
+
+    my $set = SWORD::Publisher::Targets->new;
+    while ( my $t = $set->next ) {
+        my $pw = $t->password // '';
         if ( $pw =~ s/^\[ENCRYPTED\]// ) {
             $pw = $crypt->decrypt_hex($pw);
         }
 
         push @targets, {
-            id                   => $row->id,
-            name                 => $row->name,
-            type                 => $row->type,
-            service_document_url => $row->service_document_url,
-            username             => $row->username,
+            id                   => $t->id,
+            name                 => $t->name,
+            type                 => $t->type,
+            service_document_url => $t->service_document_url,
+            username             => $t->username,
             password             => $pw,
-            default_packaging    => $row->default_packaging,
-            attribute_mapping    => decode_json( $row->attribute_mapping // '{}' ),
+            default_packaging    => $t->default_packaging,
+            attribute_mapping    => decode_json( $t->attribute_mapping // '{}' ),
         };
     }
 
@@ -242,20 +243,18 @@ Returns targets JSON with passwords masked for the configuration form
 sub _targets_for_display {
     my ($self) = @_;
 
-    my $schema = Koha::Database->new->schema;
-    my $rs     = $schema->resultset('KohaPluginComThekeSwordpublisherTarget');
-
     my @targets;
-    while ( my $row = $rs->search->next ) {
+    my $set = SWORD::Publisher::Targets->new;
+    while ( my $t = $set->next ) {
         push @targets, {
-            id                   => $row->id,
-            name                 => $row->name,
-            type                 => $row->type,
-            service_document_url => $row->service_document_url,
-            username             => $row->username,
-            password             => $row->password ? '********' : '',
-            default_packaging    => $row->default_packaging,
-            attribute_mapping    => decode_json( $row->attribute_mapping // '{}' ),
+            id                   => $t->id,
+            name                 => $t->name,
+            type                 => $t->type,
+            service_document_url => $t->service_document_url,
+            username             => $t->username,
+            password             => $t->password ? '********' : '',
+            default_packaging    => $t->default_packaging,
+            attribute_mapping    => decode_json( $t->attribute_mapping // '{}' ),
         };
     }
 
