@@ -5,19 +5,24 @@
   "devDependencies": {
     "gulp": "^4.0.2",
     "gulp-cli": "^2.3.0",
-    "gulp-run": "^1.7.1"
+    "vinyl": "^3.0.0"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "kpz": "echo -n ${npm_package_name}-v${npm_package_version}.kpz",
-    "name": "echo -n ${npm_package_name}"
+    "preversion": "perl -pi -e \"s/^our \\\\\\$VERSION = .*/our \\\\\\$VERSION = \\\"$npm_new_version\\\";/\" Koha/Plugin/Com/Theke/SWORDPublisher.pm; git add -u",
+    "kpz": "node -e \"console.log(process.env.npm_package_name + '-v' + process.env.npm_package_version + '.kpz')\"",
+    "print-name": "node -e \"console.log(process.env.npm_package_name)\"",
+    "build": "gulp build"
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/thekesolutions/koha-plugin-sword-publisher.git"
   },
   "author": "Theke Solutions",
   "license": "GPL-3.0",
+  "bugs": {
+    "url": "https://github.com/thekesolutions/koha-plugin-sword-publisher/issues"
+  },
+  "homepage": "https://github.com/thekesolutions/koha-plugin-sword-publisher#readme",
   "dependencies": {
     "node-datetime": "^2.0.0"
   }

@@ -1,7 +1,9 @@
-const { dest, series, src } = require("gulp");
+const { series } = require("gulp");
+const { exec } = require("child_process");
+const util = require("util");
+const execPromise = util.promisify(exec);
 
 const fs = require("fs");
-const run = require("gulp-run");
 const dateTime = require("node-datetime");
 const path = require("path");
 
@@ -11,26 +13,16 @@ const today = dt.format("Y-m-d");
 const package_json = JSON.parse(fs.readFileSync("./package.json"));
 const release_filename = `${package_json.name}-v${package_json.version}.kpz`;
 
-const pm_name = "SWORDPublisher";
-const pm_file = pm_name + ".pm";
-const pm_file_path = path.join("Koha", "Plugin", "Com", "Theke");
-const pm_file_path_full = path.join(pm_file_path, pm_file);
-const pm_file_path_dist = path.join("dist", pm_file_path);
-const pm_file_path_full_dist = path.join(pm_file_path_dist, pm_file);
+const pm_file_path_dist = path.join("dist", "Koha", "Plugin", "Com", "Theke", "SWORDPublisher.pm");
 
 console.log(release_filename);
 
-function build() {
-  return run(`
-        mkdir dist ;
-        cp -r Koha dist/. ;
-        sed -i -e "s/{VERSION}/${package_json.version}/g" ${pm_file_path_full_dist} ;
-        sed -i -e "s/2026-03-18/${today}/g" ${pm_file_path_full_dist} ;
-        cd dist ;
-        zip -r ../${release_filename} ./Koha ;
-        cd .. ;
-        rm -rf dist ;
-    `).exec();
+async function build() {
+  await execPromise("mkdir -p dist");
+  await execPromise("cp -r Koha dist/.");
+  await execPromise(`perl -pi -e "s/1970-01-01/${today}/g" ${pm_file_path_dist}`);
+  await execPromise(`cd dist && zip -r ../${release_filename} ./Koha`);
+  await execPromise("rm -rf dist");
 }
 
 exports.build = build;
