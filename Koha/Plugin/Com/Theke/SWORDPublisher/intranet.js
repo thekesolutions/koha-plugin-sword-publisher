@@ -349,6 +349,7 @@ $(document).ready(function () {
     $("#sword-selected-target-name").text(state.target_name);
     $("#sword-selected-collection-name").text(state.collection_name);
     $("#sword-step-4").show();
+    showFooter("cancel");
   }
 
   function submitDeposit() {
