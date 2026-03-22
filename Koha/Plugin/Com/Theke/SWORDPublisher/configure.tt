@@ -101,8 +101,12 @@
                     <span id="sword-test-result"></span>
                 </div>
                 <div class="form-group">
-                    <label for="sword-packaging">Default Packaging</label>
-                    <input type="text" class="form-control" id="sword-packaging" />
+                    <label for="sword-packaging">Default packaging format</label>
+                    <select class="form-control" id="sword-packaging">
+                        <option value="http://purl.org/net/sword/package/SimpleZip">Simple Zip</option>
+                        <option value="http://purl.org/net/sword/package/METSDSpaceSIP">DSpace METS SIP</option>
+                        <option value="http://purl.org/net/sword/package/Binary">Binary</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label for="sword-mapping">Attribute Mapping (JSON)</label>
