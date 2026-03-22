@@ -46,6 +46,12 @@ $(document).ready(function () {
       '        <i class="fa fa-spinner fa-spin"></i> Loading...' +
       "      </div>" +
       "    </div>" +
+      '    <div class="sword-modal-footer">' +
+      '      <button id="sword-url-save-close" class="btn btn-primary" style="display:none">' +
+      '        <i class="fa fa-save"></i> Save URL and close</button>' +
+      '      <button id="sword-close-btn" class="btn btn-default" style="display:none">Close</button>' +
+      '      <button id="sword-cancel-btn" class="btn btn-default">Cancel</button>' +
+      "    </div>" +
       "  </div>" +
       "</div>",
   );
@@ -65,14 +71,19 @@ $(document).ready(function () {
   });
 
   // Close modal
-  $(".sword-modal-close").on("click", function () {
+  function closeModal() {
     $("#sword-modal").hide();
-  });
+  }
+
+  $(".sword-modal-close, #sword-cancel-btn, #sword-close-btn").on(
+    "click",
+    closeModal,
+  );
 
   // Close on overlay click
   $("#sword-modal").on("click", function (e) {
     if ($(e.target).hasClass("sword-modal-overlay")) {
-      $("#sword-modal").hide();
+      closeModal();
     }
   });
 
@@ -104,6 +115,18 @@ $(document).ready(function () {
     $("#sword-step-1").show();
     $("#sword-loading").hide();
     $("#sword-file-input").val("");
+    showFooter("cancel");
+  }
+
+  function showFooter(mode) {
+    $("#sword-cancel-btn, #sword-close-btn, #sword-url-save-close").hide();
+    if (mode === "cancel") {
+      $("#sword-cancel-btn").show();
+    } else if (mode === "close") {
+      $("#sword-close-btn").show();
+    } else if (mode === "url") {
+      $("#sword-url-save-close, #sword-close-btn").show();
+    }
   }
 
   function loadTargets() {
@@ -338,9 +361,6 @@ $(document).ready(function () {
             desc.replace(/"/g, "&quot;") +
             '" />' +
             "  </div>" +
-            '  <button id="sword-url-save" class="btn btn-primary btn-sm">' +
-            '    <i class="fa fa-save"></i> Save to record' +
-            "  </button>" +
             '  <span id="sword-url-result"></span>' +
             "</div>";
         }
@@ -349,43 +369,47 @@ $(document).ready(function () {
         $("#sword-result-content").html(html);
         $("#sword-step-result").show();
 
-        // Toggle URL fields visibility
-        $("#sword-add-url").on("change", function () {
-          $("#sword-url-fields").toggle(this.checked);
-        });
+        if (receipt.alternate_url) {
+          showFooter("url");
 
-        // Save URL
-        $("#sword-url-save").on("click", function () {
-          var btn = $(this);
-          btn.prop("disabled", true);
-          $.ajax({
-            url: "/api/v1/contrib/sword/biblios/" + biblio_id + "/urls",
-            method: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({
-              url: $("#sword-url-url").val(),
-              description: $("#sword-url-description").val(),
-            }),
-            success: function () {
-              $("#sword-url-result").html(
-                ' <span class="text-success"><i class="fa fa-check"></i> Saved</span>',
-              );
-              btn.hide();
-            },
-            error: function (xhr) {
-              var msg = "Failed";
-              try {
-                msg = JSON.parse(xhr.responseText).error || msg;
-              } catch (e) {}
-              $("#sword-url-result").html(
-                ' <span class="text-danger"><i class="fa fa-times"></i> ' +
-                  msg +
-                  "</span>",
-              );
-              btn.prop("disabled", false);
-            },
+          // Toggle URL fields visibility
+          $("#sword-add-url").on("change", function () {
+            $("#sword-url-fields").toggle(this.checked);
+            showFooter(this.checked ? "url" : "close");
           });
-        });
+
+          // Save URL and close
+          $("#sword-url-save-close").on("click", function () {
+            var btn = $(this);
+            btn.prop("disabled", true);
+            $.ajax({
+              url: "/api/v1/contrib/sword/biblios/" + biblio_id + "/urls",
+              method: "POST",
+              contentType: "application/json",
+              data: JSON.stringify({
+                url: $("#sword-url-url").val(),
+                description: $("#sword-url-description").val(),
+              }),
+              success: function () {
+                closeModal();
+              },
+              error: function (xhr) {
+                var msg = "Failed";
+                try {
+                  msg = JSON.parse(xhr.responseText).error || msg;
+                } catch (e) {}
+                $("#sword-url-result").html(
+                  ' <span class="text-danger"><i class="fa fa-times"></i> ' +
+                    msg +
+                    "</span>",
+                );
+                btn.prop("disabled", false);
+              },
+            });
+          });
+        } else {
+          showFooter("close");
+        }
       },
       error: function (xhr) {
         hideLoading();
