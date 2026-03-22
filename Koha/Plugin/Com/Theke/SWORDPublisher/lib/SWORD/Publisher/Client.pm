@@ -13,9 +13,10 @@ use Encode;
 use Mojo::UserAgent;
 use Mojo::Util qw(b64_encode);
 use XML::LibXML;
-use File::Temp;
-use Archive::Zip qw(:ERROR_CODES :CONSTANTS);
 use Digest::MD5;
+
+use SWORD::Publisher::Packager;
+use XML::Writer;
 
 use base qw(Class::Accessor);
 
@@ -122,8 +123,9 @@ sub get_service_document {
         packaging      => $packaging_iri,
     );
 
-Performs a SWORDv2 deposit. If files are provided, creates a SimpleZip and
-does a multipart deposit. Otherwise deposits metadata only.
+Performs a SWORDv2 deposit. If files are provided, packages them using the
+appropriate Packager subclass and does a multipart deposit. Otherwise deposits
+metadata only.
 
 Returns a hashref with deposit receipt info.
 
@@ -147,21 +149,8 @@ sub deposit {
 sub _multipart_deposit {
     my ( $self, $col_iri, $atom_entry, $files, $packaging ) = @_;
 
-    # Create a SimpleZip from uploaded files
-    my $zip      = Archive::Zip->new;
-    my $zip_file = File::Temp->new( SUFFIX => '.zip' );
-
-    for my $upload ( @{$files} ) {
-        $zip->addString( $upload->slurp, $upload->filename );
-    }
-
-    die "Failed to write zip" unless $zip->writeToFileNamed( $zip_file->filename ) == AZ_OK;
-
-    my $zip_content = do {
-        open my $fh, '<:raw', $zip_file->filename or die "Cannot read zip: $!";
-        local $/;
-        <$fh>;
-    };
+    my $packager    = SWORD::Publisher::Packager->for_iri($packaging);
+    my $zip_content = $packager->build_zip( $files, $atom_entry );
 
     my $md5 = Digest::MD5->new;
     $md5->add($zip_content);

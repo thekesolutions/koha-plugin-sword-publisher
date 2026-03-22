@@ -30,7 +30,6 @@ __PACKAGE__->add_columns(
             list => [
                 "http://purl.org/net/sword/package/SimpleZip",
                 "http://purl.org/net/sword/package/METSDSpaceSIP",
-                "http://purl.org/net/sword/package/Binary",
             ],
         },
         is_nullable => 0,
