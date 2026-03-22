@@ -69,9 +69,9 @@ sub _build_mets {
     $xml->startTag( 'dmdSec', ID => 'dmd_1' );
     $xml->startTag( 'mdWrap', MDTYPE => 'OTHER', OTHERMDTYPE => 'DIM' );
     $xml->startTag('xmlData');
-    $xml->startTag( 'dim:field', mdschema => 'dim', element => 'dim' );
+    $xml->startTag('dim:dim');
     $self->_emit_dim_fields( $xml, $atom_entry );
-    $xml->endTag('dim:field');
+    $xml->endTag('dim:dim');
     $xml->endTag('xmlData');
     $xml->endTag('mdWrap');
     $xml->endTag('dmdSec');
