@@ -260,6 +260,39 @@ sub test_connection {
     };
 }
 
+=head3 metadata_preview
+
+Returns the Atom entry metadata that would be sent during deposit
+
+=cut
+
+sub metadata_preview {
+    my $c = shift->openapi->valid_input or return;
+
+    my $biblio = Koha::Biblios->find( $c->param('biblio_id'), { prefetch => 'metadata' } );
+
+    return $c->render_resource_not_found("Bibliographic record")
+        unless $biblio;
+
+    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
+
+    return try {
+        my $record    = $biblio->metadata->record;
+        my $converter = SWORD::Publisher::MetadataConverter->new;
+        my $mapping   = decode_json( $target->attribute_mapping // '{}' );
+
+        return $c->render(
+            status  => 200,
+            openapi => $converter->marc_to_atom_fields( $record, $mapping ),
+        );
+    } catch {
+        $c->unhandled_exception($_);
+    };
+}
+
 =head3 publish
 
 Deposits a biblio's metadata and uploaded files to a SWORD collection

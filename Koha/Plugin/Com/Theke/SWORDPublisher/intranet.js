@@ -30,6 +30,13 @@ $(document).ready(function () {
       '        <div id="sword-collections-tree"></div>' +
       "      </div>" +
       '      <div id="sword-step-3" class="sword-step" style="display:none">' +
+      "        <label>Metadata to be deposited:</label>" +
+      '        <table class="table table-striped table-condensed" id="sword-preview-table">' +
+      "          <thead><tr><th>Element</th><th>Value</th></tr></thead>" +
+      '          <tbody id="sword-preview-body"></tbody>' +
+      "        </table>" +
+      "      </div>" +
+      '      <div id="sword-step-4" class="sword-step" style="display:none">' +
       '        <p><strong>Target:</strong> <span id="sword-selected-target-name"></span></p>' +
       '        <p><strong>Collection:</strong> <span id="sword-selected-collection-name"></span></p>' +
       '        <label for="sword-file-input">Upload file(s):</label>' +
@@ -49,6 +56,8 @@ $(document).ready(function () {
       '    <div class="sword-modal-footer">' +
       '      <button id="sword-url-save-close" class="btn btn-primary" style="display:none">' +
       '        <i class="fa fa-save"></i> Save URL and close</button>' +
+      '      <button id="sword-preview-continue" class="btn btn-primary" style="display:none">' +
+      '        <i class="fa fa-arrow-right"></i> Continue</button>' +
       '      <button id="sword-close-btn" class="btn btn-default" style="display:none">Close</button>' +
       '      <button id="sword-cancel-btn" class="btn btn-default">Cancel</button>' +
       "    </div>" +
@@ -119,13 +128,17 @@ $(document).ready(function () {
   }
 
   function showFooter(mode) {
-    $("#sword-cancel-btn, #sword-close-btn, #sword-url-save-close").hide();
+    $(
+      "#sword-cancel-btn, #sword-close-btn, #sword-url-save-close, #sword-preview-continue",
+    ).hide();
     if (mode === "cancel") {
       $("#sword-cancel-btn").show();
     } else if (mode === "close") {
       $("#sword-close-btn").show();
     } else if (mode === "url") {
       $("#sword-url-save-close, #sword-close-btn").show();
+    } else if (mode === "preview") {
+      $("#sword-preview-continue, #sword-cancel-btn").show();
     }
   }
 
@@ -296,9 +309,46 @@ $(document).ready(function () {
   }
 
   function showStep3() {
+    showLoading();
+    $.ajax({
+      url:
+        "/api/v1/contrib/sword/biblios/" +
+        biblio_id +
+        "/metadata-preview?target_id=" +
+        encodeURIComponent(state.target_id),
+      method: "GET",
+      success: function (fields) {
+        hideLoading();
+        var tbody = $("#sword-preview-body");
+        tbody.empty();
+        $.each(fields, function (i, f) {
+          tbody.append(
+            "<tr><td>" +
+              $("<span>").text(f.element).html() +
+              "</td><td>" +
+              $("<span>").text(f.value).html() +
+              "</td></tr>",
+          );
+        });
+        $("#sword-step-3").show();
+        showFooter("preview");
+      },
+      error: function () {
+        hideLoading();
+        showError("Failed to load metadata preview.");
+      },
+    });
+  }
+
+  $("#sword-preview-continue").on("click", function () {
+    $("#sword-step-3").hide();
+    showStep4();
+  });
+
+  function showStep4() {
     $("#sword-selected-target-name").text(state.target_name);
     $("#sword-selected-collection-name").text(state.collection_name);
-    $("#sword-step-3").show();
+    $("#sword-step-4").show();
   }
 
   function submitDeposit() {
@@ -312,7 +362,7 @@ $(document).ready(function () {
     }
 
     showLoading();
-    $("#sword-step-3").hide();
+    $("#sword-step-4").hide();
 
     $.ajax({
       url: "/api/v1/contrib/sword/biblios/" + biblio_id + "/publish",
@@ -419,7 +469,7 @@ $(document).ready(function () {
           msg = err.error || msg;
         } catch (e) {}
         showError(msg);
-        $("#sword-step-3").show();
+        $("#sword-step-4").show();
       },
     });
   }

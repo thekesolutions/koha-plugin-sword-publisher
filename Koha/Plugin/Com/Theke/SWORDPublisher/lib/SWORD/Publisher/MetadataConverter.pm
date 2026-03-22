@@ -124,6 +124,51 @@ sub marc_to_atom_entry {
     return $xml->end();
 }
 
+=head2 marc_to_atom_fields
+
+    my $fields = $converter->marc_to_atom_fields( $record, $mapping );
+
+Returns an arrayref of { element, value } hashes for preview display.
+
+=cut
+
+sub marc_to_atom_fields {
+    my ( $self, $record, $mapping ) = @_;
+
+    $mapping //= {};
+    $mapping = $self->default_mapping if !%{$mapping};
+
+    my @fields;
+    my $title = $record->subfield( '245', 'a' ) // 'Untitled';
+    $title =~ s/\s*[\/:]$//;
+    push @fields, { element => 'title', value => $title };
+
+    my $author = $record->subfield( '100', 'a' );
+    if ($author) {
+        $author =~ s/[.,\s]+$//;
+        push @fields, { element => 'author', value => $author };
+    }
+
+    my %seen;
+    for my $spec ( sort keys %{$mapping} ) {
+        my $dc_element = $mapping->{$spec};
+        my ( $tag, $subfield_code ) = _parse_spec($spec);
+        next unless $tag && $subfield_code;
+
+        for my $field ( $record->field($tag) ) {
+            for my $value ( $field->subfield($subfield_code) ) {
+                next unless defined $value && $value =~ /\S/;
+                $value =~ s/[.,\s]+$//;
+                my $key = "$dc_element:$value";
+                next if $seen{$key}++;
+                push @fields, { element => $dc_element, value => $value };
+            }
+        }
+    }
+
+    return \@fields;
+}
+
 =head2 default_mapping
 
 Returns a sensible default MARC-to-DC mapping
