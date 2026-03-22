@@ -62,7 +62,7 @@ sub marc_to_atom_entry {
     $xml->xmlDecl('UTF-8');
     $xml->startTag(
         'entry',
-        'xmlns'        => 'http://www.w3.org/2005/Atom',
+        'xmlns'         => 'http://www.w3.org/2005/Atom',
         'xmlns:dcterms' => 'http://purl.org/dc/terms/',
     );
 

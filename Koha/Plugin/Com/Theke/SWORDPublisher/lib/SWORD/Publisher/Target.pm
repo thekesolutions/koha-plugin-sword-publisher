@@ -15,7 +15,7 @@ package SWORD::Publisher::Target;
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use Modern::Perl;
 
@@ -61,6 +61,16 @@ sub client {
 }
 
 =head2 Internal methods
+
+=head3 to_api_mapping
+
+=cut
+
+sub to_api_mapping {
+    return {
+        password => undef,
+    };
+}
 
 =head3 _type
 

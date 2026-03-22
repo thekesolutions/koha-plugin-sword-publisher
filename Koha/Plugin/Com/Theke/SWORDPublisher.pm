@@ -15,7 +15,7 @@ package Koha::Plugin::Com::Theke::SWORDPublisher;
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with koha-plugin-sword-publisher; if not, see <http://www.gnu.org/licenses>.
+# along with koha-plugin-sword-publisher; if not, see <https://www.gnu.org/licenses>.
 
 use Modern::Perl;
 
@@ -23,7 +23,7 @@ use utf8;
 
 use base qw(Koha::Plugins::Base);
 
-use Encode     qw(decode_utf8);
+use Encode qw(decode_utf8);
 use Module::Metadata;
 use Mojo::JSON qw(decode_json encode_json);
 
@@ -41,17 +41,14 @@ BEGIN {
     require Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit;
 
     Koha::Schema->register_class(
-        KohaPluginComThekeSwordpublisherTarget =>
-            'Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget'
-    );
+        KohaPluginComThekeSwordpublisherTarget => 'Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget' );
     Koha::Schema->register_class(
-        KohaPluginComThekeSwordpublisherDeposit =>
-            'Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit'
-    );
+        KohaPluginComThekeSwordpublisherDeposit => 'Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit' );
 
     Koha::Database->schema( { new => 1 } );
 
     require SWORD::Publisher::Targets;
+    require SWORD::Publisher::Deposits;
 }
 
 our $VERSION = "0.0.0";
@@ -106,9 +103,10 @@ sub install {
     my $table = $self->get_qualified_table_name('targets');
 
     unless ( _table_exists($table) ) {
-        $dbh->do(qq{
+        $dbh->do(
+            qq{
             CREATE TABLE $table (
-                `id`                   INT(11) NOT NULL AUTO_INCREMENT,
+                `target_id`            INT(11) NOT NULL AUTO_INCREMENT,
                 `name`                 VARCHAR(191) NOT NULL,
                 `type`                 VARCHAR(50) NOT NULL DEFAULT 'other',
                 `service_document_url` TEXT NOT NULL,
@@ -116,15 +114,18 @@ sub install {
                 `password`             TEXT NOT NULL,
                 `default_packaging`    TEXT DEFAULT NULL,
                 `attribute_mapping`    TEXT DEFAULT NULL,
+                `default_url_description` VARCHAR(191) DEFAULT NULL,
                 PRIMARY KEY (`id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-        });
+        }
+        );
     }
 
     my $deposits = $self->get_qualified_table_name('deposits');
 
     unless ( _table_exists($deposits) ) {
-        $dbh->do(qq{
+        $dbh->do(
+            qq{
             CREATE TABLE $deposits (
                 `id`             INT(11) NOT NULL AUTO_INCREMENT,
                 `biblio_id`      INT(11) NOT NULL,
@@ -139,7 +140,8 @@ sub install {
                 KEY `biblio_id` (`biblio_id`),
                 KEY `target_id` (`target_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-        });
+        }
+        );
     }
 
     return 1;
@@ -209,7 +211,7 @@ Helper to retrieve parsed targets with decrypted credentials
 sub get_targets {
     my ($self) = @_;
 
-    my $crypt  = Koha::Encryption->new;
+    my $crypt = Koha::Encryption->new;
     my @targets;
 
     my $set = SWORD::Publisher::Targets->new;
@@ -220,14 +222,15 @@ sub get_targets {
         }
 
         push @targets, {
-            id                   => $t->id,
-            name                 => $t->name,
-            type                 => $t->type,
-            service_document_url => $t->service_document_url,
-            username             => $t->username,
-            password             => $pw,
-            default_packaging    => $t->default_packaging,
-            attribute_mapping    => decode_json( $t->attribute_mapping // '{}' ),
+            target_id               => $t->target_id,
+            name                    => $t->name,
+            type                    => $t->type,
+            service_document_url    => $t->service_document_url,
+            username                => $t->username,
+            password                => $pw,
+            default_packaging       => $t->default_packaging,
+            attribute_mapping       => decode_json( $t->attribute_mapping // '{}' ),
+            default_url_description => $t->default_url_description,
         };
     }
 
@@ -247,18 +250,19 @@ sub _targets_for_display {
     my $set = SWORD::Publisher::Targets->new;
     while ( my $t = $set->next ) {
         push @targets, {
-            id                   => $t->id,
-            name                 => $t->name,
-            type                 => $t->type,
-            service_document_url => $t->service_document_url,
-            username             => $t->username,
-            password             => $t->password ? '********' : '',
-            default_packaging    => $t->default_packaging,
-            attribute_mapping    => decode_json( $t->attribute_mapping // '{}' ),
+            target_id               => $t->target_id,
+            name                    => $t->name,
+            type                    => $t->type,
+            service_document_url    => $t->service_document_url,
+            username                => $t->username,
+            password                => $t->password ? '********' : '',
+            default_packaging       => $t->default_packaging,
+            attribute_mapping       => decode_json( $t->attribute_mapping // '{}' ),
+            default_url_description => $t->default_url_description,
         };
     }
 
-    return encode_json(\@targets);
+    return encode_json( \@targets );
 }
 
 =head3 _table_exists (helper)

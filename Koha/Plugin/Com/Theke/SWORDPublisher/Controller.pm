@@ -15,7 +15,7 @@ package Koha::Plugin::Com::Theke::SWORDPublisher::Controller;
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use Modern::Perl;
 
@@ -25,10 +25,12 @@ use Try::Tiny;
 
 use Mojo::JSON qw(decode_json encode_json);
 
+use C4::Biblio qw( ModBiblio );
 use Koha::Biblios;
-use Koha::Database;
+use MARC::Field;
 
 use SWORD::Publisher::Client;
+use SWORD::Publisher::Deposits;
 use SWORD::Publisher::MetadataConverter;
 use SWORD::Publisher::Targets;
 
@@ -48,19 +50,34 @@ sub list_targets {
     my $c = shift->openapi->valid_input or return;
 
     return try {
+        return $c->render( status => 200, openapi => $c->objects->search( SWORD::Publisher::Targets->new ) );
+    } catch {
+        $c->unhandled_exception($_);
+    };
+}
+
+=head3 list_targets_for_dropdown
+
+Returns a minimal list of targets for the publish dropdown
+
+=cut
+
+sub list_targets_for_dropdown {
+    my $c = shift->openapi->valid_input or return;
+
+    return try {
         my @targets;
         my $set = SWORD::Publisher::Targets->new;
         while ( my $t = $set->next ) {
             push @targets, {
-                id   => $t->id,
-                name => $t->name,
-                type => $t->type,
+                target_id => $t->target_id,
+                name      => $t->name,
+                type      => $t->type,
             };
         }
-
         return $c->render( status => 200, openapi => \@targets );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Unhandled exception: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -76,20 +93,23 @@ sub add_target {
     my $body = $c->req->json;
 
     return try {
-        my $crypt  = Koha::Encryption->new;
-        my $target = SWORD::Publisher::Target->new({
-            name                 => $body->{name}                 // '',
-            type                 => $body->{type}                 // 'other',
-            service_document_url => $body->{service_document_url} // '',
-            username             => $body->{username}             // '',
-            password             => $body->{password} ? '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} ) : '',
-            default_packaging    => $body->{default_packaging},
-            attribute_mapping    => encode_json( $body->{attribute_mapping} // {} ),
-        })->store;
+        my $crypt = Koha::Encryption->new;
 
-        return $c->render( status => 201, openapi => { id => $target->id } );
+        $body->{password} =
+            $body->{password}
+            ? '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} )
+            : '';
+        $body->{attribute_mapping} = encode_json( $body->{attribute_mapping} // {} );
+
+        my $target = SWORD::Publisher::Target->new($body)->store;
+
+        $c->res->headers->location( $c->req->url->to_string . '/' . $target->target_id );
+        return $c->render(
+            status  => 201,
+            openapi => $c->objects->to_api($target),
+        );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Failed to create target: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -102,36 +122,29 @@ Updates an existing SWORD target
 sub update_target {
     my $c = shift->openapi->valid_input or return;
 
-    my $target_id = $c->param('target_id');
-    my $body      = $c->req->json;
+    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
 
     return try {
-        my $target = SWORD::Publisher::Targets->find($target_id);
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
-
-        $target->set({
-            name                 => $body->{name},
-            type                 => $body->{type},
-            service_document_url => $body->{service_document_url},
-            username             => $body->{username},
-            default_packaging    => $body->{default_packaging},
-            attribute_mapping    => encode_json( $body->{attribute_mapping} // {} ),
-        });
+        my $body = $c->req->json;
 
         # Only re-encrypt if password actually changed
         if ( $body->{password} && $body->{password} ne '********' ) {
             my $crypt = Koha::Encryption->new;
-            $target->password( '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} ) );
+            $body->{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} );
+        } else {
+            delete $body->{password};
         }
 
-        $target->store;
+        $body->{attribute_mapping} = encode_json( $body->{attribute_mapping} // {} );
 
-        return $c->render( status => 200, openapi => { id => $target->id } );
+        $target->set($body)->store;
+
+        return $c->render( status => 200, openapi => $c->objects->to_api($target) );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Failed to update target: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -144,20 +157,16 @@ Deletes a SWORD target
 sub delete_target {
     my $c = shift->openapi->valid_input or return;
 
-    my $target_id = $c->param('target_id');
+    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
 
     return try {
-        my $target = SWORD::Publisher::Targets->find($target_id);
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
-
         $target->delete;
-
-        return $c->render( status => 204, openapi => q{} );
+        return $c->render_resource_deleted;
     } catch {
-        return $c->render( status => 500, openapi => { error => "Failed to delete target: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -170,20 +179,16 @@ Fetches the SWORD service document for a target and returns the collection tree
 sub get_collections {
     my $c = shift->openapi->valid_input or return;
 
-    my $target_id = $c->param('target_id');
+    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
 
     return try {
-        my $target = SWORD::Publisher::Targets->find($target_id);
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
-
         my $collections = $target->client->get_service_document( $target->service_document_url );
-
         return $c->render( status => 200, openapi => $collections );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Failed to fetch collections: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -196,21 +201,18 @@ Fetches a nested SWORD service document for sub-collection browsing
 sub get_sub_collections {
     my $c = shift->openapi->valid_input or return;
 
-    my $target_id = $c->param('target_id');
-    my $body      = $c->req->json;
+    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
+
+    my $body = $c->req->json;
 
     return try {
-        my $target = SWORD::Publisher::Targets->find($target_id);
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
-
         my $collections = $target->client->get_service_document( $body->{url} );
-
         return $c->render( status => 200, openapi => $collections );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Failed to fetch sub-collections: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -240,7 +242,7 @@ sub test_connection {
         );
 
         my $workspaces = $client->get_service_document( $body->{service_document_url} );
-        my $count = 0;
+        my $count      = 0;
         $count += scalar @{ $_->{collections} // [] } for @{$workspaces};
 
         return $c->render(
@@ -273,21 +275,20 @@ sub publish {
 
     my $biblio = Koha::Biblios->find( $biblio_id, { prefetch => 'metadata' } );
 
-    unless ($biblio) {
-        return $c->render( status => 404, openapi => { error => "Biblio not found" } );
-    }
+    return $c->render_resource_not_found("Bibliographic record")
+        unless $biblio;
+
+    my $target = SWORD::Publisher::Targets->find($target_id);
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
 
     return try {
-        my $target = SWORD::Publisher::Targets->find($target_id);
-
-        unless ($target) {
-            return $c->render( status => 404, openapi => { error => "Target not found" } );
-        }
 
         # Convert MARC to Atom Entry with DC terms
-        my $record    = $biblio->metadata->record;
-        my $converter = SWORD::Publisher::MetadataConverter->new;
-        my $mapping   = decode_json( $target->attribute_mapping // '{}' );
+        my $record     = $biblio->metadata->record;
+        my $converter  = SWORD::Publisher::MetadataConverter->new;
+        my $mapping    = decode_json( $target->attribute_mapping // '{}' );
         my $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
 
         # Collect uploaded files
@@ -297,24 +298,27 @@ sub publish {
             collection_iri => $collection_iri,
             atom_entry     => $atom_entry,
             files          => \@uploads,
-            packaging      => $target->default_packaging
-                // 'http://purl.org/net/sword/package/SimpleZip',
+            packaging      => $target->default_packaging // 'http://purl.org/net/sword/package/SimpleZip',
         );
 
         # Record deposit history
-        Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherDeposit')->create({
-            biblio_id      => $biblio_id,
-            target_id      => $target_id,
-            collection_iri => $collection_iri,
-            location       => $receipt->{location},
-            alternate_url  => $receipt->{alternate_url},
-            status         => $receipt->{status},
-            treatment      => $receipt->{treatment},
-        });
+        SWORD::Publisher::Deposit->new(
+            {
+                biblio_id      => $biblio_id,
+                target_id      => $target_id,
+                collection_iri => $collection_iri,
+                location       => $receipt->{location},
+                alternate_url  => $receipt->{alternate_url},
+                status         => $receipt->{status},
+                treatment      => $receipt->{treatment},
+            }
+        )->store;
+
+        $receipt->{default_url_description} = $target->default_url_description;
 
         return $c->render( status => 201, openapi => $receipt );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Deposit failed: $_" } );
+        $c->unhandled_exception($_);
     };
 }
 
@@ -328,30 +332,50 @@ sub list_deposits {
     my $c = shift->openapi->valid_input or return;
 
     return try {
-        my $rs = Koha::Database->new->schema->resultset('KohaPluginComThekeSwordpublisherDeposit');
-
-        my %filter;
-        $filter{biblio_id} = $c->param('biblio_id') if $c->param('biblio_id');
-
-        my @deposits;
-        my $results = $rs->search( \%filter, { order_by => { -desc => 'timestamp' } } );
-        while ( my $row = $results->next ) {
-            push @deposits, {
-                id             => $row->id,
-                biblio_id      => $row->biblio_id,
-                target_id      => $row->target_id,
-                collection_iri => $row->collection_iri,
-                location       => $row->location,
-                alternate_url  => $row->alternate_url,
-                status         => $row->status,
-                treatment      => $row->treatment,
-                timestamp      => $row->timestamp . '',
-            };
-        }
-
-        return $c->render( status => 200, openapi => \@deposits );
+        return $c->render( status => 200, openapi => $c->objects->search( SWORD::Publisher::Deposits->new ) );
     } catch {
-        return $c->render( status => 500, openapi => { error => "Unhandled exception: $_" } );
+        $c->unhandled_exception($_);
+    };
+}
+
+=head3 add_url
+
+Adds a URL (856 field) to a biblio record
+
+=cut
+
+sub add_url {
+    my $c = shift->openapi->valid_input or return;
+
+    my $biblio_id = $c->param('biblio_id');
+    my $body      = $c->req->json;
+
+    my $biblio = Koha::Biblios->find($biblio_id);
+
+    return $c->render_resource_not_found("Bibliographic record")
+        unless $biblio;
+
+    return try {
+        my $record = $biblio->metadata->record;
+
+        my $field = MARC::Field->new(
+            '856', '4', '0',
+            'u' => $body->{url},
+            ( $body->{description} ? ( 'z' => $body->{description} ) : () ),
+        );
+        $record->append_fields($field);
+
+        C4::Biblio::ModBiblio( $record, $biblio_id, $biblio->frameworkcode );
+
+        return $c->render(
+            status  => 201,
+            openapi => {
+                url         => $body->{url},
+                description => $body->{description},
+            }
+        );
+    } catch {
+        $c->unhandled_exception($_);
     };
 }
 

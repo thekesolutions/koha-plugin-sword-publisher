@@ -29,6 +29,20 @@
       }
     }
   },
+  "/targets/dropdown": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#list_targets_for_dropdown",
+      "operationId": "listSWORDTargetsDropdown",
+      "tags": ["sword"],
+      "produces": ["application/json"],
+      "responses": {
+        "200": { "description": "Minimal target list for dropdowns" }
+      },
+      "x-koha-authorization": {
+        "permissions": { "editcatalogue": "1" }
+      }
+    }
+  },
   "/targets": {
     "get": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#list_targets",
@@ -285,6 +299,45 @@
         "permissions": {
           "editcatalogue": "1"
         }
+      }
+    }
+  },
+  "/biblios/{biblio_id}/urls": {
+    "post": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#add_url",
+      "operationId": "addSWORDUrl",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Internal biblio identifier",
+          "in": "path",
+          "name": "biblio_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "URL data",
+          "in": "body",
+          "name": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "required": ["url"],
+            "properties": {
+              "url": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "201": { "description": "URL added to record" },
+        "404": { "description": "Biblio not found" },
+        "500": { "description": "Internal server error" }
+      },
+      "x-koha-authorization": {
+        "permissions": { "editcatalogue": "1" }
       }
     }
   }

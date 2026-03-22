@@ -83,32 +83,30 @@ sub get_service_document {
         my @collections;
         for my $col_node ( $xpc->findnodes( 'app:collection', $ws_node ) ) {
             my $col_href  = $col_node->getAttribute('href');
-            my $col_title = $xpc->findvalue( 'atom:title', $col_node ) // 'Untitled';
+            my $col_title = $xpc->findvalue( 'atom:title',       $col_node ) // 'Untitled';
             my $abstract  = $xpc->findvalue( 'dcterms:abstract', $col_node ) // '';
 
             my @accept_packaging =
-                map { $_->textContent }
-                $xpc->findnodes( 'sword:acceptPackaging', $col_node );
+                map { $_->textContent } $xpc->findnodes( 'sword:acceptPackaging', $col_node );
 
             # Nested service documents (sub-communities in DSpace)
             my @sub_services =
-                map { $_->textContent }
-                $xpc->findnodes( 'sword:service', $col_node );
+                map { $_->textContent } $xpc->findnodes( 'sword:service', $col_node );
 
             push @collections,
                 {
-                    href             => $col_href,
-                    title            => $col_title,
-                    abstract         => $abstract,
-                    accept_packaging => \@accept_packaging,
-                    sub_services     => \@sub_services,
+                href             => $col_href,
+                title            => $col_title,
+                abstract         => $abstract,
+                accept_packaging => \@accept_packaging,
+                sub_services     => \@sub_services,
                 };
         }
 
         push @workspaces,
             {
-                title       => $ws_title,
-                collections => \@collections,
+            title       => $ws_title,
+            collections => \@collections,
             };
     }
 
@@ -136,7 +134,7 @@ sub deposit {
 
     my $col_iri    = $args{collection_iri};
     my $atom_entry = $args{atom_entry};
-    my $files      = $args{files} // [];
+    my $files      = $args{files}     // [];
     my $packaging  = $args{packaging} // 'http://purl.org/net/sword/package/SimpleZip';
 
     if ( @{$files} ) {
@@ -172,30 +170,31 @@ sub _multipart_deposit {
     # Build multipart/related request
     my $boundary = 'SWORDPublisher' . time();
 
-    my $atom_bytes = Encode::encode('UTF-8', $atom_entry);
+    my $atom_bytes = Encode::encode( 'UTF-8', $atom_entry );
 
-    my $body = "--$boundary\r\n"
+    my $body =
+          "--$boundary\r\n"
         . "Content-Type: application/atom+xml; charset=\"utf-8\"\r\n"
         . "Content-Disposition: form-data; name=atom\r\n"
-        . "MIME-Version: 1.0\r\n"
-        . "\r\n"
+        . "MIME-Version: 1.0\r\n" . "\r\n"
         . $atom_bytes . "\r\n"
         . "--$boundary\r\n"
         . "Content-Type: application/zip\r\n"
         . "Content-Disposition: form-data; name=payload; filename=\"deposit.zip\"\r\n"
         . "Content-MD5: $md5_hex\r\n"
         . "Packaging: $packaging\r\n"
-        . "MIME-Version: 1.0\r\n"
-        . "\r\n"
+        . "MIME-Version: 1.0\r\n" . "\r\n"
         . $zip_content . "\r\n"
         . "--$boundary--\r\n";
 
-    my $tx = $self->ua->build_tx( POST => $col_iri => {
-        Authorization  => $self->_auth_header,
-        'Content-Type' => "multipart/related; boundary=$boundary; type=\"application/atom+xml\"",
-        'In-Progress'  => 'false',
-        'MIME-Version' => '1.0',
-    });
+    my $tx = $self->ua->build_tx(
+        POST => $col_iri => {
+            Authorization  => $self->_auth_header,
+            'Content-Type' => "multipart/related; boundary=$boundary; type=\"application/atom+xml\"",
+            'In-Progress'  => 'false',
+            'MIME-Version' => '1.0',
+        }
+    );
     $tx->req->body($body);
     $tx = $self->ua->start($tx);
 
@@ -238,7 +237,7 @@ sub _parse_receipt {
             $xpc->registerNs( 'atom',  'http://www.w3.org/2005/Atom' );
             $xpc->registerNs( 'sword', 'http://purl.org/net/sword/terms/' );
 
-            $receipt->{title}     = $xpc->findvalue('//atom:title')     // '';
+            $receipt->{title}     = $xpc->findvalue('//atom:title')      // '';
             $receipt->{treatment} = $xpc->findvalue('//sword:treatment') // '';
 
             my $alt = $xpc->findvalue('//atom:link[@rel="alternate"]/@href');
