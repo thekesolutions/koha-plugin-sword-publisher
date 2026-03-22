@@ -298,7 +298,7 @@ sub publish {
             collection_iri => $collection_iri,
             atom_entry     => $atom_entry,
             files          => \@uploads,
-            packaging      => $target->default_packaging // 'http://purl.org/net/sword/package/SimpleZip',
+            packaging      => $target->default_packaging,
         );
 
         # Record deposit history

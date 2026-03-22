@@ -112,7 +112,7 @@ sub install {
                 `service_document_url` TEXT NOT NULL,
                 `username`             VARCHAR(191) NOT NULL,
                 `password`             TEXT NOT NULL,
-                `default_packaging`    TEXT DEFAULT NULL,
+                `default_packaging`    ENUM('http://purl.org/net/sword/package/SimpleZip','http://purl.org/net/sword/package/METSDSpaceSIP','http://purl.org/net/sword/package/Binary') DEFAULT 'http://purl.org/net/sword/package/SimpleZip',
                 `attribute_mapping`    TEXT DEFAULT NULL,
                 `default_url_description` VARCHAR(191) DEFAULT NULL,
                 PRIMARY KEY (`id`)

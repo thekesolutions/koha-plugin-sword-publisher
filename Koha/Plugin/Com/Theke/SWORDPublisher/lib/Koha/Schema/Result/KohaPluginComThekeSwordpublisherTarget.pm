@@ -23,7 +23,18 @@ __PACKAGE__->add_columns(
     "password",
     { data_type => "text", is_nullable => 0 },
     "default_packaging",
-    { data_type => "text", is_nullable => 1 },
+    {
+        data_type     => "enum",
+        default_value => "http://purl.org/net/sword/package/SimpleZip",
+        extra         => {
+            list => [
+                "http://purl.org/net/sword/package/SimpleZip",
+                "http://purl.org/net/sword/package/METSDSpaceSIP",
+                "http://purl.org/net/sword/package/Binary",
+            ],
+        },
+        is_nullable => 0,
+    },
     "attribute_mapping",
     { data_type => "text", is_nullable => 1 },
     "default_url_description",
