@@ -15,7 +15,7 @@ $(document).ready(function () {
     '<div id="sword-modal" class="sword-modal-overlay" style="display:none">' +
       '  <div class="sword-modal-content">' +
       '    <div class="sword-modal-header">' +
-      "      <h3>Publish to Repository</h3>" +
+      "      <h3>Publish to repository</h3>" +
       '      <button type="button" class="sword-modal-close">&times;</button>' +
       "    </div>" +
       '    <div class="sword-modal-body">' +

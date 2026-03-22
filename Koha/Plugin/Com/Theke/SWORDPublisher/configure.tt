@@ -85,7 +85,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="sword-url">Service Document URL</label>
+                    <label for="sword-url">Service document URL</label>
                     <input type="url" class="form-control" id="sword-url" />
                 </div>
                 <div class="form-group">
@@ -97,7 +97,7 @@
                     <input type="password" class="form-control" id="sword-password" />
                 </div>
                 <div class="form-group">
-                    <button type="button" id="sword-test-btn" class="btn btn-default btn-sm"> <i class="fa fa-plug"></i> Test Connection </button>
+                    <button type="button" id="sword-test-btn" class="btn btn-default btn-sm"> <i class="fa fa-plug"></i> Test connection </button>
                     <span id="sword-test-result"></span>
                 </div>
                 <div class="form-group">
@@ -109,7 +109,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="sword-mapping">Attribute Mapping (JSON)</label>
+                    <label for="sword-mapping">Attribute mapping (JSON)</label>
                     <textarea class="form-control" id="sword-mapping" rows="6"></textarea>
                     <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DC element (e.g. "dcterms:title")</small>
                 </div>
