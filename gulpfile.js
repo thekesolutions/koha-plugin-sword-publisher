@@ -20,7 +20,7 @@ console.log(release_filename);
 async function build() {
   await execPromise("mkdir -p dist");
   await execPromise("cp -r Koha dist/.");
-  await execPromise(`perl -pi -e "s/1970-01-01/${today}/g" ${pm_file_path_dist}`);
+  await execPromise(`sed -i "s/1970-01-01/${today}/g" ${pm_file_path_dist}`);
   await execPromise(`cd dist && zip -r ../${release_filename} ./Koha`);
   await execPromise("rm -rf dist");
 }
