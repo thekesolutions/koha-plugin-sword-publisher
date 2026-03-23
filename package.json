@@ -1,6 +1,6 @@
 {
   "name": "koha-plugin-sword-publisher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Publish bibliographic records to institutional repositories via SWORDv2",
   "devDependencies": {
     "gulp": "^4.0.2",
