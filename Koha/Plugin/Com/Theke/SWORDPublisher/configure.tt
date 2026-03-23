@@ -79,7 +79,7 @@
                     <label for="sword-type">Type</label>
                     <select class="form-control" id="sword-type">
                         <option value="dspace">DSpace</option>
-                        <option value="ojs">OJS</option>
+                        <option value="ojs">Omeka</option>
                         <option value="eprints">EPrints</option>
                         <option value="other">Other</option>
                     </select>
