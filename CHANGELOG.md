@@ -17,6 +17,7 @@
 - Trailing colons from MARC ISBD punctuation not stripped from metadata values (#19)
 
 ### Added
+- File bundle step in publish wizard: upload, review, and remove files before depositing (#21)
 - Project context file for AI-assisted development (#20)
 
 ## [1.0.1] - 2026-03-23

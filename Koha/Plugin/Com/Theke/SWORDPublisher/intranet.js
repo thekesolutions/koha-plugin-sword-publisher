@@ -39,12 +39,14 @@ $(document).ready(function () {
       '      <div id="sword-step-4" class="sword-step" style="display:none">' +
       '        <p><strong>Target:</strong> <span id="sword-selected-target-name"></span></p>' +
       '        <p><strong>Collection:</strong> <span id="sword-selected-collection-name"></span></p>' +
-      '        <label for="sword-file-input">Upload file(s):</label>' +
+      '        <label>Upload file(s) to bundle:</label>' +
       '        <input type="file" id="sword-file-input" class="form-control" multiple />' +
-      "        <br/>" +
-      '        <button id="sword-submit-btn" class="btn btn-primary">' +
-      '          <i class="fa fa-paper-plane"></i> Deposit' +
-      "        </button>" +
+      '        <ul id="sword-file-list" class="list-group" style="margin-top:10px"></ul>' +
+      "      </div>" +
+      '      <div id="sword-step-5" class="sword-step" style="display:none">' +
+      '        <p><strong>Target:</strong> <span id="sword-confirm-target"></span></p>' +
+      '        <p><strong>Collection:</strong> <span id="sword-confirm-collection"></span></p>' +
+      '        <p><strong>Files:</strong> <span id="sword-confirm-files"></span></p>' +
       "      </div>" +
       '      <div id="sword-step-result" class="sword-step" style="display:none">' +
       '        <div id="sword-result-content"></div>' +
@@ -56,6 +58,10 @@ $(document).ready(function () {
       '    <div class="sword-modal-footer">' +
       '      <button id="sword-url-save-close" class="btn btn-primary" style="display:none">' +
       '        <i class="fa fa-save"></i> Save URL and close</button>' +
+      '      <button id="sword-submit-btn" class="btn btn-primary" style="display:none">' +
+      '        <i class="fa fa-paper-plane"></i> Deposit</button>' +
+      '      <button id="sword-upload-continue" class="btn btn-primary" style="display:none">' +
+      '        <i class="fa fa-arrow-right"></i> Continue</button>' +
       '      <button id="sword-preview-continue" class="btn btn-primary" style="display:none">' +
       '        <i class="fa fa-arrow-right"></i> Continue</button>' +
       '      <button id="sword-close-btn" class="btn btn-default" style="display:none">Close</button>' +
@@ -70,6 +76,7 @@ $(document).ready(function () {
     target_name: null,
     collection_iri: null,
     collection_name: null,
+    files: [],
   };
 
   // Open modal
@@ -118,18 +125,20 @@ $(document).ready(function () {
       target_name: null,
       collection_iri: null,
       collection_name: null,
+      files: [],
     };
     $("#sword-target-select").val("");
     $(".sword-step").hide();
     $("#sword-step-1").show();
     $("#sword-loading").hide();
     $("#sword-file-input").val("");
+    $("#sword-file-list").empty();
     showFooter("cancel");
   }
 
   function showFooter(mode) {
     $(
-      "#sword-cancel-btn, #sword-close-btn, #sword-url-save-close, #sword-preview-continue",
+      "#sword-cancel-btn, #sword-close-btn, #sword-url-save-close, #sword-preview-continue, #sword-upload-continue, #sword-submit-btn",
     ).hide();
     if (mode === "cancel") {
       $("#sword-cancel-btn").show();
@@ -139,6 +148,10 @@ $(document).ready(function () {
       $("#sword-url-save-close, #sword-close-btn").show();
     } else if (mode === "preview") {
       $("#sword-preview-continue, #sword-cancel-btn").show();
+    } else if (mode === "upload") {
+      $("#sword-upload-continue, #sword-cancel-btn").show();
+    } else if (mode === "deposit") {
+      $("#sword-submit-btn, #sword-cancel-btn").show();
     }
   }
 
@@ -349,7 +362,49 @@ $(document).ready(function () {
     $("#sword-selected-target-name").text(state.target_name);
     $("#sword-selected-collection-name").text(state.collection_name);
     $("#sword-step-4").show();
-    showFooter("cancel");
+    showFooter("upload");
+  }
+
+  // File bundle management
+  $("#sword-file-input").on("change", function () {
+    var input = this;
+    for (var i = 0; i < input.files.length; i++) {
+      state.files.push(input.files[i]);
+    }
+    $(this).val("");
+    renderFileList();
+  });
+
+  function renderFileList() {
+    var list = $("#sword-file-list");
+    list.empty();
+    $.each(state.files, function (i, file) {
+      var size = (file.size / 1024).toFixed(1) + " KB";
+      var item = $("<li>").addClass("list-group-item").css({ display: "flex", "justify-content": "space-between", "align-items": "center" });
+      item.append($("<span>").text(file.name + " (" + size + ")"));
+      var removeBtn = $("<button>").addClass("btn btn-xs btn-danger").html('<i class="fa fa-times"></i>').data("index", i);
+      removeBtn.on("click", function () {
+        state.files.splice($(this).data("index"), 1);
+        renderFileList();
+      });
+      item.append(removeBtn);
+      list.append(item);
+    });
+  }
+
+  $("#sword-upload-continue").on("click", function () {
+    $("#sword-step-4").hide();
+    showStep5();
+  });
+
+  function showStep5() {
+    $("#sword-confirm-target").text(state.target_name);
+    $("#sword-confirm-collection").text(state.collection_name);
+    $("#sword-confirm-files").text(
+      state.files.length ? state.files.map(function (f) { return f.name; }).join(", ") : "None (metadata only)"
+    );
+    $("#sword-step-5").show();
+    showFooter("deposit");
   }
 
   function submitDeposit() {
@@ -357,13 +412,12 @@ $(document).ready(function () {
     formData.append("target_id", state.target_id);
     formData.append("collection_iri", state.collection_iri);
 
-    var files = $("#sword-file-input")[0].files;
-    for (var i = 0; i < files.length; i++) {
-      formData.append("file", files[i]);
+    for (var i = 0; i < state.files.length; i++) {
+      formData.append("file", state.files[i]);
     }
 
     showLoading();
-    $("#sword-step-4").hide();
+    $("#sword-step-5").hide();
 
     $.ajax({
       url: "/api/v1/contrib/sword/biblios/" + biblio_id + "/publish",
@@ -470,7 +524,7 @@ $(document).ready(function () {
           msg = err.error || msg;
         } catch (e) {}
         showError(msg);
-        $("#sword-step-4").show();
+        $("#sword-step-5").show();
       },
     });
   }
