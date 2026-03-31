@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.3] - Unreleased
+## [1.0.3] - 2026-03-31
 
 ### Added
 - File bundle step in publish wizard: upload, review, and remove files before depositing (#21)
