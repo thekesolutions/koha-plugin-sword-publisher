@@ -253,6 +253,10 @@ sub _targets_for_display {
     my ($self) = @_;
 
     my @targets;
+
+    return encode_json( \@targets )
+        unless _table_exists( $self->get_qualified_table_name('targets') );
+
     my $set = SWORD::Publisher::Targets->new;
     while ( my $t = $set->next ) {
         push @targets, {
