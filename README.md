@@ -88,7 +88,7 @@ The mapping supports any DSpace metadata schema, not just `dc`. Use the full dot
 }
 ```
 
-Note: each mapping entry handles a single MARC subfield → DSpace field relationship. For complex metadata transformations that require multi-subfield logic, conditional processing, static values, or authority record lookups, see [Conversion plugins](#todo) (planned).
+Note: each mapping entry handles a single MARC subfield → DSpace field relationship. For complex metadata transformations, use a [converter plugin](#converter-plugins) instead.
 
 ### What the mapping can and cannot do
 
@@ -99,7 +99,7 @@ Note: each mapping entry handles a single MARC subfield → DSpace field relatio
 - Automatic deduplication of identical values
 - Trailing ISBD punctuation stripping (`.`, `,`, `:`, `;`)
 
-**Not yet supported:**
+**Not supported** (use a converter plugin for these):
 - Concatenating multiple subfields (e.g. 245$a + 245$b into a single title)
 - Conditional logic (e.g. only include 700$a when $e is absent)
 - Static/fixed values (e.g. always add `dc.format = application/pdf`)
@@ -107,7 +107,11 @@ Note: each mapping entry handles a single MARC subfield → DSpace field relatio
 - Authority record lookups for subject enrichment
 - Computed values (e.g. generating `dc.description.fil` from author names)
 
-These advanced cases are tracked in issue [#5](https://github.com/thekesolutions/koha-plugin-sword-publisher/issues/5) (conversion plugins).
+### Converter plugins
+
+Instead of a JSON mapping, a target can use a dedicated Koha plugin for metadata generation. The plugin must implement `generate_sword_metadata($record)`, returning an Atom Entry XML string. An optional `preview_sword_metadata($record)` method provides data for the metadata preview step.
+
+Installed converter plugins are auto-discovered and listed in the target configuration form. The mapping and plugin are mutually exclusive — each target uses one or the other.
 
 ## API Endpoints
 
@@ -160,11 +164,6 @@ ktd --name sword --shell --run "
   prove -v t/
 "
 ```
-
-## TODO
-
-- [ ] Conversion plugins: introduce a hook so separate plugins can register type-specific metadata converters (e.g. multi-subfield concatenation, static values, authority lookups) ([#5](https://github.com/thekesolutions/koha-plugin-sword-publisher/issues/5))
-- [ ] Batch publishing: publish multiple records at once via a tool interface ([#8](https://github.com/thekesolutions/koha-plugin-sword-publisher/issues/8))
 
 ## License
 
