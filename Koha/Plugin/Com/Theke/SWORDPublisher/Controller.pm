@@ -103,7 +103,7 @@ sub add_target {
 
     # Clear the unused field
     $body->{metadata_plugin_class} = undef unless $has_plugin;
-    $body->{attribute_mapping}     = '{}'  if $has_plugin;
+    $body->{attribute_mapping}     = {}    if $has_plugin;
 
     return try {
         my $crypt = Koha::Encryption->new;
@@ -151,7 +151,7 @@ sub update_target {
         }
 
         $body->{metadata_plugin_class} = undef unless $has_plugin;
-        $body->{attribute_mapping}     = '{}'  if $has_plugin;
+        $body->{attribute_mapping}     = {}    if $has_plugin;
 
         # Only re-encrypt if password actually changed
         if ( $body->{password} && $body->{password} ne '********' ) {
