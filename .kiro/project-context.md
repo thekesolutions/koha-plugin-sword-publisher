@@ -39,6 +39,7 @@ Koha/Plugin/Com/Theke/
 
 - **DSpace-only focus** (as of 1.0.2): SimpleZip was removed. Only METSDSpaceSIP packaging remains. The metadata pipeline uses DSpace DIM dot-notation (`dc.element.qualifier`) rather than generic Dublin Core.
 - **Metadata flow**: MARC record → `MetadataConverter` produces Atom Entry with `<dcterms:field dim="dc.title">` elements → `METSDSpaceSIP` reads the `dim` attribute to emit `<dim:field>` elements in the METS XML. The mapping is fully configurable per target.
+- **Converter plugins**: targets can optionally use a dedicated Koha plugin (implementing `generate_sword_metadata`) instead of the JSON mapping. The plugin class is stored in `metadata_plugin_class`. Discovered via `Koha::Plugins->GetPlugins({ method => 'generate_sword_metadata' })`.
 - **No `default_packaging` column**: removed in 1.0.2 since there's only one format. The IRI is hardcoded in `Controller.pm` and `Client.pm`.
 - **Lazy-loaded packagers**: `Packager.pm` uses `Module::Load` so adding new formats later doesn't require upfront `use` statements.
 - **Koha patterns**: uses `Koha::Object`/`Koha::Objects` for DB access, Mojolicious controllers, OpenAPI spec for REST routes, `editcatalogue` permission required.

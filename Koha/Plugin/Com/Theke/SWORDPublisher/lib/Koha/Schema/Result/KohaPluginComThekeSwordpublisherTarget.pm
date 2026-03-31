@@ -24,6 +24,8 @@ __PACKAGE__->add_columns(
     { data_type => "text", is_nullable => 0 },
     "attribute_mapping",
     { data_type => "text", is_nullable => 1 },
+    "metadata_plugin_class",
+    { data_type => "varchar", is_nullable => 1, size => 191 },
     "default_url_description",
     { data_type => "varchar", is_nullable => 1, size => 191 },
 );

@@ -34,6 +34,8 @@ use SWORD::Publisher::Deposits;
 use SWORD::Publisher::MetadataConverter;
 use SWORD::Publisher::Targets;
 
+use Module::Load qw( load );
+
 =head1 Koha::Plugin::Com::Theke::SWORDPublisher::Controller
 
 Controller for SWORD Publisher plugin API endpoints
@@ -92,6 +94,17 @@ sub add_target {
 
     my $body = $c->req->json;
 
+    my $has_mapping = $body->{attribute_mapping} && keys %{ $body->{attribute_mapping} };
+    my $has_plugin  = $body->{metadata_plugin_class};
+
+    if ( $has_mapping && $has_plugin ) {
+        return $c->render( status => 400, openapi => { error => "Set either attribute_mapping or metadata_plugin_class, not both" } );
+    }
+
+    # Clear the unused field
+    $body->{metadata_plugin_class} = undef unless $has_plugin;
+    $body->{attribute_mapping}     = '{}'  if $has_plugin;
+
     return try {
         my $crypt = Koha::Encryption->new;
 
@@ -129,6 +142,16 @@ sub update_target {
 
     return try {
         my $body = $c->req->json;
+
+        my $has_mapping = $body->{attribute_mapping} && keys %{ $body->{attribute_mapping} };
+        my $has_plugin  = $body->{metadata_plugin_class};
+
+        if ( $has_mapping && $has_plugin ) {
+            return $c->render( status => 400, openapi => { error => "Set either attribute_mapping or metadata_plugin_class, not both" } );
+        }
+
+        $body->{metadata_plugin_class} = undef unless $has_plugin;
+        $body->{attribute_mapping}     = '{}'  if $has_plugin;
 
         # Only re-encrypt if password actually changed
         if ( $body->{password} && $body->{password} ne '********' ) {
@@ -284,9 +307,20 @@ sub metadata_preview {
         my $converter = SWORD::Publisher::MetadataConverter->new;
         my $mapping   = decode_json( $target->attribute_mapping // '{}' );
 
+        my $fields;
+        if ( my $plugin_class = $target->metadata_plugin_class ) {
+            load $plugin_class;
+            my $plugin = $plugin_class->new;
+            $fields = $plugin->can('preview_sword_metadata')
+                ? $plugin->preview_sword_metadata( $record )
+                : $converter->marc_to_atom_fields( $record, $mapping );
+        } else {
+            $fields = $converter->marc_to_atom_fields( $record, $mapping );
+        }
+
         return $c->render(
             status  => 200,
-            openapi => $converter->marc_to_atom_fields( $record, $mapping ),
+            openapi => $fields,
         );
     } catch {
         $c->unhandled_exception($_);
@@ -322,7 +356,15 @@ sub publish {
         my $record     = $biblio->metadata->record;
         my $converter  = SWORD::Publisher::MetadataConverter->new;
         my $mapping    = decode_json( $target->attribute_mapping // '{}' );
-        my $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
+        my $atom_entry;
+
+        if ( my $plugin_class = $target->metadata_plugin_class ) {
+            load $plugin_class;
+            my $plugin = $plugin_class->new;
+            $atom_entry = $plugin->generate_sword_metadata( $record );
+        } else {
+            $atom_entry = $converter->marc_to_atom_entry( $record, $mapping );
+        }
 
         # Collect uploaded files
         my @uploads = map { ref $_ eq 'ARRAY' ? @$_ : $_ } $c->req->every_upload('file');

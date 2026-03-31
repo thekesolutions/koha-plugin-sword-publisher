@@ -101,9 +101,23 @@
                     <span id="sword-test-result"></span>
                 </div>
                 <div class="form-group">
+                    <label>Metadata source</label>
+                    <div>
+                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="mapping" checked /> JSON attribute mapping</label>
+                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="plugin" /> Converter plugin</label>
+                    </div>
+                </div>
+                <div id="sword-mapping-group" class="form-group">
                     <label for="sword-mapping">Attribute mapping (JSON)</label>
                     <textarea class="form-control" id="sword-mapping" rows="6"></textarea>
                     <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DSpace metadata field (e.g. "dc.title", "dc.contributor.author")</small>
+                </div>
+                <div id="sword-plugin-group" class="form-group" style="display:none">
+                    <label for="sword-metadata-plugin">Converter plugin</label>
+                    <select class="form-control" id="sword-metadata-plugin">
+                        <option value="">-- Select --</option>
+                    </select>
+                    <small class="text-muted">Plugin must implement <code>generate_sword_metadata</code></small>
                 </div>
                 <div class="form-group">
                     <label for="sword-url-desc">Default URL description</label>
@@ -131,6 +145,33 @@
             "260c": "dc.date.issued",
             "650a": "dc.subject",
         };
+
+        var converter_plugins = [];
+        try {
+            converter_plugins = JSON.parse($("#converter_plugins_raw").val() || "[]");
+        } catch (e) {}
+
+        // Populate plugin dropdown
+        $.each(converter_plugins, function (i, p) {
+            $("#sword-metadata-plugin").append($("<option>").val(p["class"]).text(p.name));
+        });
+
+        // Toggle mapping vs plugin
+        $("input[name='sword-metadata-source']").on("change", function () {
+            var isPlugin = $(this).val() === "plugin";
+            $("#sword-mapping-group").toggle(!isPlugin);
+            $("#sword-plugin-group").toggle(isPlugin);
+        });
+
+        function setMetadataSource(pluginClass) {
+            if (pluginClass) {
+                $("input[name='sword-metadata-source'][value='plugin']").prop("checked", true).trigger("change");
+                $("#sword-metadata-plugin").val(pluginClass);
+            } else {
+                $("input[name='sword-metadata-source'][value='mapping']").prop("checked", true).trigger("change");
+                $("#sword-metadata-plugin").val("");
+            }
+        }
 
         var targets_data = [];
         try {
@@ -187,6 +228,7 @@
             $("#sword-mapping").val(JSON.stringify(DEFAULT_MAPPING, null, 2));
             $("#sword-url-desc").val("");
             $("#sword-test-result").html("");
+            setMetadataSource(null);
             targetModal.show();
         });
 
@@ -215,6 +257,7 @@
             $("#sword-mapping").val(mapping || "{}");
             $("#sword-url-desc").val(row.default_url_description || "");
             $("#sword-test-result").html("");
+            setMetadataSource(row.metadata_plugin_class);
             targetModal.show();
         });
 
@@ -249,13 +292,16 @@
                 mapping = {};
             }
 
+            var isPlugin = $("input[name='sword-metadata-source']:checked").val() === "plugin";
+
             var payload = {
                 name: $("#sword-name").val(),
                 type: $("#sword-type").val(),
                 service_document_url: $("#sword-url").val(),
                 username: $("#sword-username").val(),
                 password: $("#sword-password").val(),
-                attribute_mapping: mapping,
+                attribute_mapping: isPlugin ? {} : mapping,
+                metadata_plugin_class: isPlugin ? $("#sword-metadata-plugin").val() : null,
                 default_url_description: $("#sword-url-desc").val(),
             };
 
@@ -324,5 +370,6 @@
 </script>
 <!-- Raw JSON for initial load -->
 <textarea id="targets_json_raw" style="display:none">[%- targets_json | $raw -%]</textarea>
+<textarea id="converter_plugins_raw" style="display:none">[%- converter_plugins | $raw -%]</textarea>
 
 [% INCLUDE 'intranet-bottom.inc' %]

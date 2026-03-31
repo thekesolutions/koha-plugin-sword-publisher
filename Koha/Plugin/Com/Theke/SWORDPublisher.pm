@@ -30,6 +30,7 @@ use Mojo::JSON qw(decode_json encode_json);
 use C4::Context;
 use Koha::Database;
 use Koha::Encryption;
+use Koha::Plugins;
 use Koha::Schema;
 
 BEGIN {
@@ -85,8 +86,13 @@ sub configure {
 
     my $template = $self->get_template( { file => 'configure.tt' } );
 
+    my @converter_plugins = map {
+        { class => ref($_), name => $_->get_metadata->{name} }
+    } @{ Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' }) };
+
     $template->param(
-        targets_json => $self->_targets_for_display,
+        targets_json      => $self->_targets_for_display,
+        converter_plugins => encode_json( \@converter_plugins ),
     );
 
     $self->output_html( $template->output() );
@@ -113,6 +119,7 @@ sub install {
                 `username`             VARCHAR(191) NOT NULL,
                 `password`             TEXT NOT NULL,
                 `attribute_mapping`    TEXT DEFAULT NULL,
+                `metadata_plugin_class` VARCHAR(191) DEFAULT NULL,
                 `default_url_description` VARCHAR(191) DEFAULT NULL,
                 PRIMARY KEY (`target_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -228,6 +235,7 @@ sub get_targets {
             username                => $t->username,
             password                => $pw,
             attribute_mapping       => decode_json( $t->attribute_mapping // '{}' ),
+            metadata_plugin_class   => $t->metadata_plugin_class,
             default_url_description => $t->default_url_description,
         };
     }
@@ -255,6 +263,7 @@ sub _targets_for_display {
             username                => $t->username,
             password                => $t->password ? '********' : '',
             attribute_mapping       => decode_json( $t->attribute_mapping // '{}' ),
+            metadata_plugin_class   => $t->metadata_plugin_class,
             default_url_description => $t->default_url_description,
         };
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3] - Unreleased
+
+### Added
+- File bundle step in publish wizard: upload, review, and remove files before depositing (#21)
+- Converter plugin support: targets can use a dedicated plugin instead of JSON mapping (#22)
+- Validate that attribute mapping and converter plugin are mutually exclusive (#23)
+- Project context file for AI-assisted development (#20)
+
 ## [1.0.2] - 2026-03-31
 
 ### Changed
@@ -15,10 +23,6 @@
 ### Fixed
 - Duplicate `dc.title` and `dc.contributor.author` in DSpace deposits (#19)
 - Trailing colons from MARC ISBD punctuation not stripped from metadata values (#19)
-
-### Added
-- File bundle step in publish wizard: upload, review, and remove files before depositing (#21)
-- Project context file for AI-assisted development (#20)
 
 ## [1.0.1] - 2026-03-23
 
