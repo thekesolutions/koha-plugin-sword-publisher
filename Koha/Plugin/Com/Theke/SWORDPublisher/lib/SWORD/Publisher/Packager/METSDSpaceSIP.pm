@@ -118,33 +118,46 @@ sub _emit_dim_fields {
     $xpc->registerNs( 'atom',    'http://www.w3.org/2005/Atom' );
     $xpc->registerNs( 'dcterms', 'http://purl.org/dc/terms/' );
 
-    # Map dcterms elements to DSpace DIM schema/element pairs
-    my %dim_map = (
-        'dcterms:title'       => { schema => 'dc', element => 'title' },
-        'dcterms:creator'     => { schema => 'dc', element => 'contributor', qualifier => 'author' },
-        'dcterms:contributor' => { schema => 'dc', element => 'contributor', qualifier => 'other' },
-        'dcterms:description' => { schema => 'dc', element => 'description', qualifier => 'abstract' },
-        'dcterms:publisher'   => { schema => 'dc', element => 'publisher' },
-        'dcterms:date'        => { schema => 'dc', element => 'date', qualifier => 'issued' },
-        'dcterms:identifier'  => { schema => 'dc', element => 'identifier' },
-        'dcterms:subject'     => { schema => 'dc', element => 'subject' },
-        'dcterms:language'    => { schema => 'dc', element => 'language', qualifier => 'iso' },
-        'dcterms:format'      => { schema => 'dc', element => 'format' },
-        'dcterms:relation'    => { schema => 'dc', element => 'relation' },
-    );
+    # atom:title → dc.title
+    my $title = $xpc->findvalue('//atom:title');
+    if ( $title && $title =~ /\S/ ) {
+        $xml->dataElement( 'dim:field', $title, mdschema => 'dc', element => 'title' );
+    }
 
-    for my $dc_name ( sort keys %dim_map ) {
-        my @nodes = $xpc->findnodes( "//$dc_name", $doc );
-        for my $node (@nodes) {
-            my $value = $node->textContent;
-            next unless defined $value && $value =~ /\S/;
+    # atom:summary → dc.description.abstract
+    my $summary = $xpc->findvalue('//atom:summary');
+    if ( $summary && $summary =~ /\S/ ) {
+        $xml->dataElement( 'dim:field', $summary, mdschema => 'dc', element => 'description', qualifier => 'abstract' );
+    }
 
-            my $dim  = $dim_map{$dc_name};
-            my %attr = ( mdschema => $dim->{schema}, element => $dim->{element} );
-            $attr{qualifier} = $dim->{qualifier} if $dim->{qualifier};
+    # atom:author → dc.contributor.author
+    my %seen_values;
+    for my $node ( $xpc->findnodes('//atom:author/atom:name') ) {
+        my $value = $node->textContent;
+        next unless defined $value && $value =~ /\S/;
+        $xml->dataElement( 'dim:field', $value, mdschema => 'dc', element => 'contributor', qualifier => 'author' );
+        $seen_values{"dc.contributor.author:$value"} = 1;
+    }
 
-            $xml->dataElement( 'dim:field', $value, %attr );
-        }
+    # Process dc.* elements from mapping (embedded as <dc:element.qualifier> in atom entry)
+    for my $node ( $xpc->findnodes('//dcterms:*') ) {
+        my $value = $node->textContent;
+        next unless defined $value && $value =~ /\S/;
+
+        my $dim_field = $node->getAttribute('dim') or next;
+
+        # Skip if already emitted from atom elements above
+        next if $dim_field eq 'dc.title';
+        next if $dim_field eq 'dc.description.abstract';
+        next if $seen_values{"$dim_field:$value"};
+
+        my @parts = split /\./, $dim_field;
+        next unless @parts >= 2;
+
+        my %attr = ( mdschema => $parts[0], element => $parts[1] );
+        $attr{qualifier} = $parts[2] if $parts[2];
+
+        $xml->dataElement( 'dim:field', $value, %attr );
     }
 }
 

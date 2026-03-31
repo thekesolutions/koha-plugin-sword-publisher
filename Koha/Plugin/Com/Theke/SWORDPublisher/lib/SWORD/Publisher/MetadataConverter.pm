@@ -82,7 +82,7 @@ sub marc_to_atom_entry {
     # atom:author from 100$a
     my $author = $record->subfield( '100', 'a' );
     if ($author) {
-        $author =~ s/[.,\s]+$//;
+        $author =~ s/[.,:;\s]+$//;
         $xml->startTag('author');
         $xml->dataElement( 'name', $author );
         $xml->endTag('author');
@@ -95,9 +95,10 @@ sub marc_to_atom_entry {
     }
 
     # Emit DC terms from the mapping
-    my %seen;
+    # Seed with title to avoid duplication
+    my %seen = ( "dc.title:$title" => 1 );
     for my $spec ( sort keys %{$mapping} ) {
-        my $dc_element = $mapping->{$spec};
+        my $dim_field = $mapping->{$spec};
 
         my ( $tag, $subfield_code ) = _parse_spec($spec);
         next unless $tag && $subfield_code;
@@ -108,13 +109,12 @@ sub marc_to_atom_entry {
             for my $value (@values) {
                 next unless defined $value && $value =~ /\S/;
 
-                $value =~ s/[.,\s]+$//;
+                $value =~ s/[.,:;\s]+$//;
 
-                # Deduplicate
-                my $key = "$dc_element:$value";
+                my $key = "$dim_field:$value";
                 next if $seen{$key}++;
 
-                $xml->dataElement( $dc_element, $value );
+                $xml->dataElement( 'dcterms:field', $value, dim => $dim_field );
             }
         }
     }
@@ -145,7 +145,7 @@ sub marc_to_atom_fields {
 
     my $author = $record->subfield( '100', 'a' );
     if ($author) {
-        $author =~ s/[.,\s]+$//;
+        $author =~ s/[.,:;\s]+$//;
         push @fields, { element => 'author', value => $author };
     }
 
@@ -158,7 +158,7 @@ sub marc_to_atom_fields {
         for my $field ( $record->field($tag) ) {
             for my $value ( $field->subfield($subfield_code) ) {
                 next unless defined $value && $value =~ /\S/;
-                $value =~ s/[.,\s]+$//;
+                $value =~ s/[.,:;\s]+$//;
                 my $key = "$dc_element:$value";
                 next if $seen{$key}++;
                 push @fields, { element => $dc_element, value => $value };
@@ -177,18 +177,18 @@ Returns a sensible default MARC-to-DC mapping
 
 sub default_mapping {
     return {
-        '245a' => 'dcterms:title',
-        '100a' => 'dcterms:creator',
-        '700a' => 'dcterms:contributor',
-        '520a' => 'dcterms:description',
-        '260b' => 'dcterms:publisher',
-        '260c' => 'dcterms:date',
-        '020a' => 'dcterms:identifier',
-        '022a' => 'dcterms:identifier',
-        '650a' => 'dcterms:subject',
-        '041a' => 'dcterms:language',
-        '300a' => 'dcterms:format',
-        '856u' => 'dcterms:relation',
+        '245a' => 'dc.title',
+        '100a' => 'dc.contributor.author',
+        '700a' => 'dc.contributor.other',
+        '520a' => 'dc.description.abstract',
+        '260b' => 'dc.publisher',
+        '260c' => 'dc.date.issued',
+        '020a' => 'dc.identifier',
+        '022a' => 'dc.identifier',
+        '650a' => 'dc.subject',
+        '041a' => 'dc.language.iso',
+        '300a' => 'dc.format',
+        '856u' => 'dc.relation',
     };
 }
 

@@ -101,16 +101,9 @@
                     <span id="sword-test-result"></span>
                 </div>
                 <div class="form-group">
-                    <label for="sword-packaging">Default packaging format</label>
-                    <select class="form-control" id="sword-packaging">
-                        <option value="http://purl.org/net/sword/package/SimpleZip">Simple Zip</option>
-                        <option value="http://purl.org/net/sword/package/METSDSpaceSIP">DSpace METS SIP</option>
-                    </select>
-                </div>
-                <div class="form-group">
                     <label for="sword-mapping">Attribute mapping (JSON)</label>
                     <textarea class="form-control" id="sword-mapping" rows="6"></textarea>
-                    <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DC element (e.g. "dcterms:title")</small>
+                    <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DSpace metadata field (e.g. "dc.title", "dc.contributor.author")</small>
                 </div>
                 <div class="form-group">
                     <label for="sword-url-desc">Default URL description</label>
@@ -130,13 +123,13 @@
         var API = "/api/v1/contrib/sword";
 
         var DEFAULT_MAPPING = {
-            "245a": "dcterms:title",
-            "100a": "dcterms:creator",
-            "700a": "dcterms:contributor",
-            "520a": "dcterms:description",
-            "260b": "dcterms:publisher",
-            "260c": "dcterms:date",
-            "650a": "dcterms:subject",
+            "245a": "dc.title",
+            "100a": "dc.contributor.author",
+            "700a": "dc.contributor.other",
+            "520a": "dc.description.abstract",
+            "260b": "dc.publisher",
+            "260c": "dc.date.issued",
+            "650a": "dc.subject",
         };
 
         var targets_data = [];
@@ -191,7 +184,6 @@
             $("#sword-url").val("");
             $("#sword-username").val("");
             $("#sword-password").val("");
-            $("#sword-packaging").val("http://purl.org/net/sword/package/SimpleZip");
             $("#sword-mapping").val(JSON.stringify(DEFAULT_MAPPING, null, 2));
             $("#sword-url-desc").val("");
             $("#sword-test-result").html("");
@@ -218,7 +210,6 @@
             $("#sword-url").val(row.service_document_url);
             $("#sword-username").val(row.username);
             $("#sword-password").val(row.password || "********");
-            $("#sword-packaging").val(row.default_packaging || "");
             var mapping = row.attribute_mapping;
             if (typeof mapping === "object") mapping = JSON.stringify(mapping, null, 2);
             $("#sword-mapping").val(mapping || "{}");
@@ -264,7 +255,6 @@
                 service_document_url: $("#sword-url").val(),
                 username: $("#sword-username").val(),
                 password: $("#sword-password").val(),
-                default_packaging: $("#sword-packaging").val(),
                 attribute_mapping: mapping,
                 default_url_description: $("#sword-url-desc").val(),
             };

@@ -19,12 +19,9 @@ use Modern::Perl;
 
 use Archive::Zip qw(:ERROR_CODES :CONSTANTS);
 use File::Temp;
-
-use SWORD::Publisher::Packager::SimpleZip;
-use SWORD::Publisher::Packager::METSDSpaceSIP;
+use Module::Load qw( load );
 
 my %PACKAGERS = (
-    'http://purl.org/net/sword/package/SimpleZip'     => 'SWORD::Publisher::Packager::SimpleZip',
     'http://purl.org/net/sword/package/METSDSpaceSIP' => 'SWORD::Publisher::Packager::METSDSpaceSIP',
 );
 
@@ -43,6 +40,7 @@ Factory method. Returns the appropriate packager subclass.
 sub for_iri {
     my ( $class, $iri ) = @_;
     my $subclass = $PACKAGERS{$iri} // die "Unsupported packaging format: $iri";
+    load $subclass;
     return $subclass->new;
 }
 

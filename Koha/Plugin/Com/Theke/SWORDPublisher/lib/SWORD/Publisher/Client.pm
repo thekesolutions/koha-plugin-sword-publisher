@@ -137,7 +137,7 @@ sub deposit {
     my $col_iri    = $args{collection_iri};
     my $atom_entry = $args{atom_entry};
     my $files      = $args{files}     // [];
-    my $packaging  = $args{packaging} // 'http://purl.org/net/sword/package/SimpleZip';
+    my $packaging  = $args{packaging} // 'http://purl.org/net/sword/package/METSDSpaceSIP';
 
     if ( @{$files} ) {
         return $self->_multipart_deposit( $col_iri, $atom_entry, $files, $packaging );
@@ -210,7 +210,7 @@ sub _parse_receipt {
     my $res = $tx->result;
 
     unless ( $res->is_success ) {
-        die sprintf( "SWORD deposit failed: HTTP %s - %s", $res->code, $res->body );
+        die sprintf( "SWORD deposit failed: HTTP %s - %s (URL: %s)", $res->code, $res->body, $tx->req->url );
     }
 
     my $receipt = {
