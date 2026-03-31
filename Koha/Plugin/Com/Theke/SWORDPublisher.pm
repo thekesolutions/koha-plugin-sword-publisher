@@ -86,10 +86,9 @@ sub configure {
 
     my $template = $self->get_template( { file => 'configure.tt' } );
 
-    my $found = Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' });
     my @converter_plugins = map {
         { class => ref($_), name => $_->get_metadata->{name} }
-    } @{ ref $found eq 'ARRAY' ? $found : [] };
+    } Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' });
 
     $template->param(
         targets_json      => $self->_targets_for_display,
