@@ -52,7 +52,7 @@ BEGIN {
     require SWORD::Publisher::Deposits;
 }
 
-our $VERSION = "1.0.4";
+our $VERSION = "1.0.5";
 
 our $metadata = {
     name            => 'SWORD Publisher',
