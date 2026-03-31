@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.2] - 2026-03-31
+
+### Changed
+- Switch metadata mapping from Dublin Core (`dcterms:*`) to DSpace DIM field notation (`dc.element.qualifier`) (#17)
+- METSDSpaceSIP packager now reads DIM field paths from the Atom entry instead of a hardcoded mapping (#17)
+- Lazy-load packager subclasses via Module::Load (#17)
+- Include request URL in SWORD deposit error messages (#17)
+
+### Removed
+- SimpleZip packaging format and `Packager::SimpleZip` class (#17)
+- `default_packaging` column from targets table (#18)
+
+### Fixed
+- Duplicate `dc.title` and `dc.contributor.author` in DSpace deposits (#19)
+- Trailing colons from MARC ISBD punctuation not stripped from metadata values (#19)
+
 ## [1.0.1] - 2026-03-23
 
 ### Added
