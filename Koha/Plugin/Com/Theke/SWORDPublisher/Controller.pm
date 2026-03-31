@@ -331,7 +331,7 @@ sub publish {
             collection_iri => $collection_iri,
             atom_entry     => $atom_entry,
             files          => \@uploads,
-            packaging      => $target->default_packaging,
+            packaging      => 'http://purl.org/net/sword/package/METSDSpaceSIP',
         );
 
         # Record deposit history
