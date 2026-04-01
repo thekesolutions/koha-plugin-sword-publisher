@@ -49,6 +49,13 @@
       "operationId": "listSWORDTargets",
       "tags": ["sword"],
       "produces": ["application/json"],
+      "parameters": [
+        { "name": "_match", "in": "query", "required": false, "type": "string" },
+        { "name": "_order_by", "in": "query", "required": false, "type": "string" },
+        { "name": "_page", "in": "query", "required": false, "type": "integer" },
+        { "name": "_per_page", "in": "query", "required": false, "type": "integer" },
+        { "name": "q", "in": "query", "required": false, "type": "string" }
+      ],
       "responses": {
         "200": {
           "description": "List of configured SWORD targets"

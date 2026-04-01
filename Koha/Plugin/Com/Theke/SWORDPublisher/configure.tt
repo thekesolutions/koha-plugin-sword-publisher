@@ -173,15 +173,11 @@
             }
         }
 
-        var targets_data = [];
-        try {
-            targets_data = JSON.parse($("#targets_json_raw").val() || "[]");
-        } catch (e) {
-            targets_data = [];
-        }
-
         var table = $("#sword-targets-table").kohaTable({
-            data: targets_data,
+            ajax: {
+                url: API + "/targets",
+            },
+            embed: [],
             order: [[0, "asc"]],
             columns: [
                 { data: "name" },
@@ -206,12 +202,7 @@
         });
 
         function refreshTable() {
-            $.getJSON(API + "/targets", function (data) {
-                // We need full data for the table; list_targets returns id/name/type
-                // Reload from the raw source which has full data
-                // Actually, let's just reload the page to get fresh _targets_for_display
-                location.reload();
-            });
+            table.api().ajax.reload();
         }
 
         var targetModal = new bootstrap.Modal(document.getElementById("sword-target-modal"));
@@ -368,8 +359,6 @@
         });
     });
 </script>
-<!-- Raw JSON for initial load -->
-<textarea id="targets_json_raw" style="display:none">[%- targets_json | $raw -%]</textarea>
 <textarea id="converter_plugins_raw" style="display:none">[%- converter_plugins | $raw -%]</textarea>
 
 [% INCLUDE 'intranet-bottom.inc' %]

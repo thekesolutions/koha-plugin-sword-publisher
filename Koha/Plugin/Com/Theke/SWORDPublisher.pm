@@ -89,7 +89,6 @@ sub configure {
     } Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' });
 
     $template->param(
-        targets_json      => $self->_targets_for_display,
         converter_plugins => encode_json( \@converter_plugins ),
     );
 
@@ -284,38 +283,6 @@ sub get_targets {
     }
 
     return \@targets;
-}
-
-=head3 _targets_for_display
-
-Returns targets JSON with passwords masked for the configuration form
-
-=cut
-
-sub _targets_for_display {
-    my ($self) = @_;
-
-    my @targets;
-
-    return encode_json( \@targets )
-        unless _table_exists( $self->get_qualified_table_name('targets') );
-
-    my $set = $self->sword_targets;
-    while ( my $t = $set->next ) {
-        push @targets, {
-            target_id               => $t->target_id,
-            name                    => $t->name,
-            type                    => $t->type,
-            service_document_url    => $t->service_document_url,
-            username                => $t->username,
-            password                => $t->password ? '********' : '',
-            attribute_mapping       => decode_json( $t->attribute_mapping // '{}' ),
-            metadata_plugin_class   => $t->metadata_plugin_class,
-            default_url_description => $t->default_url_description,
-        };
-    }
-
-    return encode_json( \@targets );
 }
 
 =head3 _table_exists (helper)

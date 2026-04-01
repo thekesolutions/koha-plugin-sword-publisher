@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] - 2026-04-01
+
+### Changed
+- Configure page targets table now uses server-side kohaTable via the plugin API (#29)
+
 ## [1.0.11] - 2026-04-01
 
 ### Fixed
