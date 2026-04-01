@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.7] - 2026-06-01
+## [1.0.7] - 2026-04-01
 
 ### Fixed
 - Validate encryption key round-trip before storing target passwords (#24)
