@@ -29,12 +29,11 @@ use C4::Biblio qw( ModBiblio );
 use Koha::Biblios;
 use MARC::Field;
 
-use SWORD::Publisher::Client;
-use SWORD::Publisher::Deposits;
-use SWORD::Publisher::MetadataConverter;
-use SWORD::Publisher::Targets;
+use Koha::Plugin::Com::Theke::SWORDPublisher;
 
 use Module::Load qw( load );
+
+my $plugin = Koha::Plugin::Com::Theke::SWORDPublisher->new;
 
 =head1 Koha::Plugin::Com::Theke::SWORDPublisher::Controller
 
@@ -52,7 +51,7 @@ sub list_targets {
     my $c = shift->openapi->valid_input or return;
 
     return try {
-        return $c->render( status => 200, openapi => $c->objects->search( SWORD::Publisher::Targets->new ) );
+        return $c->render( status => 200, openapi => $c->objects->search( $plugin->sword_targets ) );
     } catch {
         $c->unhandled_exception($_);
     };
@@ -69,7 +68,7 @@ sub list_targets_for_dropdown {
 
     return try {
         my @targets;
-        my $set = SWORD::Publisher::Targets->new;
+        my $set = $plugin->sword_targets;
         while ( my $t = $set->next ) {
             push @targets, {
                 target_id => $t->target_id,
@@ -126,7 +125,7 @@ sub add_target {
             : '';
         $body->{attribute_mapping} = encode_json( $body->{attribute_mapping} // {} );
 
-        my $target = SWORD::Publisher::Target->new($body)->store;
+        my $target = $plugin->sword_target($body)->store;
 
         $c->res->headers->location( $c->req->url->to_string . '/' . $target->target_id );
         return $c->render(
@@ -147,7 +146,7 @@ Updates an existing SWORD target
 sub update_target {
     my $c = shift->openapi->valid_input or return;
 
-    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
 
     return $c->render_resource_not_found("Target")
         unless $target;
@@ -202,7 +201,7 @@ Deletes a SWORD target
 sub delete_target {
     my $c = shift->openapi->valid_input or return;
 
-    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
 
     return $c->render_resource_not_found("Target")
         unless $target;
@@ -224,7 +223,7 @@ Fetches the SWORD service document for a target and returns the collection tree
 sub get_collections {
     my $c = shift->openapi->valid_input or return;
 
-    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
 
     return $c->render_resource_not_found("Target")
         unless $target;
@@ -246,7 +245,7 @@ Fetches a nested SWORD service document for sub-collection browsing
 sub get_sub_collections {
     my $c = shift->openapi->valid_input or return;
 
-    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
 
     return $c->render_resource_not_found("Target")
         unless $target;
@@ -277,11 +276,11 @@ sub test_connection {
 
         # For saved targets with masked password, use stored credentials
         if ( $body->{password} eq '********' && $body->{target_id} ) {
-            my $target = SWORD::Publisher::Targets->find( $body->{target_id} );
+            my $target = $plugin->sword_find_target( $body->{target_id} );
             $client = $target->client if $target;
         }
 
-        $client //= SWORD::Publisher::Client->new(
+        $client //= $plugin->sword_client(
             username => $body->{username},
             password => $body->{password},
         );
@@ -319,14 +318,14 @@ sub metadata_preview {
     return $c->render_resource_not_found("Bibliographic record")
         unless $biblio;
 
-    my $target = SWORD::Publisher::Targets->find( $c->param('target_id') );
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
 
     return $c->render_resource_not_found("Target")
         unless $target;
 
     return try {
         my $record    = $biblio->metadata->record;
-        my $converter = SWORD::Publisher::MetadataConverter->new;
+        my $converter = $plugin->sword_metadata_converter;
         my $mapping   = decode_json( $target->attribute_mapping // '{}' );
 
         my $fields;
@@ -367,7 +366,7 @@ sub publish {
     return $c->render_resource_not_found("Bibliographic record")
         unless $biblio;
 
-    my $target = SWORD::Publisher::Targets->find($target_id);
+    my $target = $plugin->sword_find_target($target_id);
 
     return $c->render_resource_not_found("Target")
         unless $target;
@@ -376,7 +375,7 @@ sub publish {
 
         # Convert MARC to Atom Entry with DC terms
         my $record     = $biblio->metadata->record;
-        my $converter  = SWORD::Publisher::MetadataConverter->new;
+        my $converter  = $plugin->sword_metadata_converter;
         my $mapping    = decode_json( $target->attribute_mapping // '{}' );
         my $atom_entry;
 
@@ -399,7 +398,7 @@ sub publish {
         );
 
         # Record deposit history
-        SWORD::Publisher::Deposit->new(
+        $plugin->sword_deposit(
             {
                 biblio_id      => $biblio_id,
                 target_id      => $target_id,
@@ -429,7 +428,7 @@ sub list_deposits {
     my $c = shift->openapi->valid_input or return;
 
     return try {
-        return $c->render( status => 200, openapi => $c->objects->search( SWORD::Publisher::Deposits->new ) );
+        return $c->render( status => 200, openapi => $c->objects->search( $plugin->sword_deposits ) );
     } catch {
         $c->unhandled_exception($_);
     };

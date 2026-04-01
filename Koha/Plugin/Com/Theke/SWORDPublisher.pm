@@ -36,7 +36,8 @@ use Koha::Schema;
 BEGIN {
     my $path = Module::Metadata->find_module_by_name(__PACKAGE__);
     $path =~ s!\.pm$!/lib!;
-    unshift @INC, $path;
+    unshift @INC, $path
+        unless grep { $_ eq $path } @INC;
 
     require Koha::Schema::Result::KohaPluginComThekeSwordpublisherTarget;
     require Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit;
@@ -47,9 +48,6 @@ BEGIN {
         KohaPluginComThekeSwordpublisherDeposit => 'Koha::Schema::Result::KohaPluginComThekeSwordpublisherDeposit' );
 
     Koha::Database->schema( { new => 1 } );
-
-    require SWORD::Publisher::Targets;
-    require SWORD::Publisher::Deposits;
 }
 
 our $VERSION = "1.0.7";
@@ -208,6 +206,51 @@ sub intranet_head {
     return qq{<style>$css</style>};
 }
 
+=head2 Factory methods
+
+Lazy-load lib classes to avoid double-loading warnings.
+
+=cut
+
+sub sword_targets {
+    require SWORD::Publisher::Targets;
+    return SWORD::Publisher::Targets->new;
+}
+
+sub sword_target {
+    my ( $self, $data ) = @_;
+    require SWORD::Publisher::Target;
+    return SWORD::Publisher::Target->new($data);
+}
+
+sub sword_find_target {
+    my ( $self, $id ) = @_;
+    require SWORD::Publisher::Targets;
+    return SWORD::Publisher::Targets->find($id);
+}
+
+sub sword_deposit {
+    my ( $self, $data ) = @_;
+    require SWORD::Publisher::Deposit;
+    return SWORD::Publisher::Deposit->new($data);
+}
+
+sub sword_deposits {
+    require SWORD::Publisher::Deposits;
+    return SWORD::Publisher::Deposits->new;
+}
+
+sub sword_client {
+    my ( $self, %args ) = @_;
+    require SWORD::Publisher::Client;
+    return SWORD::Publisher::Client->new(%args);
+}
+
+sub sword_metadata_converter {
+    require SWORD::Publisher::MetadataConverter;
+    return SWORD::Publisher::MetadataConverter->new;
+}
+
 =head3 get_targets
 
 Helper to retrieve parsed targets with decrypted credentials
@@ -220,7 +263,7 @@ sub get_targets {
     my $crypt = Koha::Encryption->new;
     my @targets;
 
-    my $set = SWORD::Publisher::Targets->new;
+    my $set = $self->sword_targets;
     while ( my $t = $set->next ) {
         my $pw = $t->password // '';
         if ( $pw =~ s/^\[ENCRYPTED\]// ) {
@@ -257,7 +300,7 @@ sub _targets_for_display {
     return encode_json( \@targets )
         unless _table_exists( $self->get_qualified_table_name('targets') );
 
-    my $set = SWORD::Publisher::Targets->new;
+    my $set = $self->sword_targets;
     while ( my $t = $set->next ) {
         push @targets, {
             target_id               => $t->target_id,

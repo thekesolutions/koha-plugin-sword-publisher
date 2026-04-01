@@ -4,6 +4,7 @@
 
 ### Fixed
 - Validate encryption key round-trip before storing target passwords (#24)
+- Subroutine redefined warnings on plugin load due to double module loading (#25)
 
 ## [1.0.6] - 2026-03-31
 
