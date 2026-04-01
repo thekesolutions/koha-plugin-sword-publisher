@@ -19,6 +19,7 @@ use Modern::Perl;
 
 use parent 'SWORD::Publisher::Packager';
 
+use Encode;
 use XML::LibXML;
 use XML::Writer;
 
@@ -41,7 +42,7 @@ sub build_zip {
         $zip->addString( $upload->slurp, $upload->filename );
     }
 
-    $zip->addString( $self->_build_mets( $files, $atom_entry ), 'mets.xml' );
+    $zip->addString( Encode::encode( 'UTF-8', $self->_build_mets( $files, $atom_entry ) ), 'mets.xml' );
 
     return $self->_write_zip($zip);
 }

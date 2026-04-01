@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.10] - 2026-04-01
+
+### Fixed
+- METS XML contains invalid UTF-8 when MARC record has multi-byte characters (#27)
+
 ## [1.0.9] - 2026-04-01
 
 ### Fixed
