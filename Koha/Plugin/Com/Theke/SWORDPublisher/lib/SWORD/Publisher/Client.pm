@@ -210,7 +210,28 @@ sub _parse_receipt {
     my $res = $tx->result;
 
     unless ( $res->is_success ) {
-        die sprintf( "SWORD deposit failed: HTTP %s - %s (URL: %s)", $res->code, $res->body, $tx->req->url );
+        my $body    = $res->body // '';
+        my $details = $body;
+
+        # Try to extract meaningful info from SWORD error XML
+        eval {
+            if ( $body =~ /<sword:error/s || $body =~ /<error\s/s ) {
+                my $doc = XML::LibXML->load_xml( string => $body );
+                my $xpc = XML::LibXML::XPathContext->new($doc);
+                $xpc->registerNs( 'sword', 'http://purl.org/net/sword/terms/' );
+                $xpc->registerNs( 'atom',  'http://www.w3.org/2005/Atom' );
+                my $summary = $xpc->findvalue('//atom:summary') // '';
+                $details = $summary if $summary =~ /\S/;
+            }
+            elsif ( $body =~ /\{/ ) {
+                # Spring Boot JSON error — extract message field
+                require Mojo::JSON;
+                my $json = Mojo::JSON::decode_json($body);
+                $details = $json->{message} if $json->{message};
+            }
+        };
+
+        die sprintf( "SWORD deposit failed: HTTP %s - %s (URL: %s)", $res->code, $details, $tx->req->url );
     }
 
     my $receipt = {

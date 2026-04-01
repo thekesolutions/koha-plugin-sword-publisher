@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.11] - 2026-04-01
+
+### Fixed
+- Improve error reporting for failed SWORD deposits (#28)
+
 ## [1.0.10] - 2026-04-01
 
 ### Fixed
