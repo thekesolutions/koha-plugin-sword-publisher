@@ -50,7 +50,7 @@ BEGIN {
     Koha::Database->schema( { new => 1 } );
 }
 
-our $VERSION = "1.0.7";
+our $VERSION = "1.0.8";
 
 our $metadata = {
     name            => 'SWORD Publisher',
