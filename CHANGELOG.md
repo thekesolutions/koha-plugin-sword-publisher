@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.9] - 2026-04-01
+
+### Fixed
+- METS SIP missing PROFILE and OBJID attributes causes deposit failure on DSpace 7 (#26)
+
 ## [1.0.7] - 2026-04-01
 
 ### Fixed

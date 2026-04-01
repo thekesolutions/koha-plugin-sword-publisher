@@ -63,6 +63,8 @@ sub _build_mets {
         'xmlns:xsi'          => 'http://www.w3.org/2001/XMLSchema-instance',
         'xmlns:dim'          => 'http://www.dspace.org/xmlns/dspace/dim',
         'xsi:schemaLocation' => 'http://www.loc.gov/METS/ http://www.loc.gov/standards/mets/mets.xsd',
+        'PROFILE'            => 'DSpace METS SIP Profile 1.0',
+        'OBJID'              => 'sword-export',
     );
 
     # dmdSec with DIM metadata from atom entry
