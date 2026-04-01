@@ -25,7 +25,7 @@ use base qw(Koha::Plugins::Base);
 
 use Encode qw(decode_utf8);
 use Module::Metadata;
-use Mojo::JSON qw(decode_json encode_json);
+use Mojo::JSON qw(decode_json encode_json to_json);
 
 use C4::Context;
 use Koha::Database;
@@ -54,7 +54,7 @@ our $VERSION = "1.1.0";
 
 our $metadata = {
     name            => 'SWORD Publisher',
-    author          => 'Theke Solutions',
+    author          => 'Tomas Cohen Arazi, Theke Solutions',
     description     => 'Publish bibliographic records to institutional repositories via SWORDv2',
     date_authored   => '2026-03-18',
     date_updated    => "1970-01-01",
@@ -89,7 +89,7 @@ sub configure {
     } Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' });
 
     $template->param(
-        converter_plugins => encode_json( \@converter_plugins ),
+        converter_plugins => to_json( \@converter_plugins ),
     );
 
     $self->output_html( $template->output() );

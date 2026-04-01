@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.1] - 2026-04-01
+
+### Fixed
+- Fix plugin author and converter plugin name encoding in configure page (#30)
+
 ## [1.1.0] - 2026-04-01
 
 ### Changed
