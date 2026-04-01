@@ -4,7 +4,22 @@
 
 ### Fixed
 - Validate encryption key round-trip before storing target passwords (#24)
+
+## [1.0.6] - 2026-03-31
+
+### Fixed
 - Double-encoded attribute_mapping when converter plugin is selected
+- Handle missing targets table in configure page
+
+## [1.0.5] - 2026-03-31
+
+### Fixed
+- GetPlugins returns a list, not an arrayref
+
+## [1.0.4] - 2026-03-31
+
+### Fixed
+- Guard against non-arrayref return from GetPlugins
 
 ## [1.0.3] - 2026-03-31
 

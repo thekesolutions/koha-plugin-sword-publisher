@@ -92,7 +92,8 @@ Test DSpace instance: `https://umaza-demo.dspace.theke.io`
 ## Conventions
 
 - **Commit messages**: `[#N] Description` where N is the GitHub issue number. Multiple issues in one commit are fine: `[#17] Foo [#19] Bar`
-- **CHANGELOG**: Keep Changelog format with issue references `(#N)` in each entry
+- **Issues**: always create a GitHub issue before fixing a bug or adding a feature. Reference it in the commit and CHANGELOG.
+- **CHANGELOG**: Keep Changelog format with issue references `(#N)` in each entry. Every released version must have an entry. Never skip versions.
 - **Perl style**: `Modern::Perl`, 4-space indent, POD for public methods
 - **JS**: jQuery for config page, vanilla JS + Bootstrap 5 Modal API for the publish wizard
 
