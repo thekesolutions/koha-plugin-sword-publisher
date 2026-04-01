@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Validate encryption key round-trip before storing target passwords (#24)
+- Double-encoded attribute_mapping when converter plugin is selected
+
 ## [1.0.3] - 2026-03-31
 
 ### Added

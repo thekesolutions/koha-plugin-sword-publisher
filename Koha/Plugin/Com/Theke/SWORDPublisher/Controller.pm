@@ -108,6 +108,18 @@ sub add_target {
     return try {
         my $crypt = Koha::Encryption->new;
 
+        # Verify encryption round-trip before storing
+        if ( $body->{password} ) {
+            my $test_enc = $crypt->encrypt_hex( $body->{password} );
+            my $test_dec = $crypt->decrypt_hex($test_enc);
+            unless ( $test_dec eq $body->{password} ) {
+                return $c->render(
+                    status  => 500,
+                    openapi => { error => "Encryption key misconfigured: password round-trip failed. Check encryption_key in koha-conf.xml." }
+                );
+            }
+        }
+
         $body->{password} =
             $body->{password}
             ? '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} )
@@ -156,6 +168,16 @@ sub update_target {
         # Only re-encrypt if password actually changed
         if ( $body->{password} && $body->{password} ne '********' ) {
             my $crypt = Koha::Encryption->new;
+
+            my $test_enc = $crypt->encrypt_hex( $body->{password} );
+            my $test_dec = $crypt->decrypt_hex($test_enc);
+            unless ( $test_dec eq $body->{password} ) {
+                return $c->render(
+                    status  => 500,
+                    openapi => { error => "Encryption key misconfigured: password round-trip failed. Check encryption_key in koha-conf.xml." }
+                );
+            }
+
             $body->{password} = '[ENCRYPTED]' . $crypt->encrypt_hex( $body->{password} );
         } else {
             delete $body->{password};
