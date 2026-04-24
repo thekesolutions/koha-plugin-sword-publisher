@@ -50,6 +50,7 @@ intranet:
   select_target: "Seleccionar repositorio destino:"
   select_placeholder: "-- Seleccionar --"
   select_collection: "Seleccionar colección:"
+  filter_placeholder: Filtrar colecciones...
   label_metadata: "Metadatos a depositar:"
   col_element: Elemento
   col_value: Valor
@@ -63,8 +64,6 @@ intranet:
   btn_close: Cerrar
   btn_cancel: Cancelar
   loading: Cargando...
-  sub_collections: sub-colección(es)
-  sub_loading: Cargando...
   deposit_success: Depósito exitoso
   label_status: "Estado:"
   label_title: "Título:"

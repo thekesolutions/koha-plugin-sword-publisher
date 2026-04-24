@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.0] - 2026-04-24
+
+### Added
+- DSpace community/collection hierarchy tree via REST API for dspace targets (#32)
+- Search filter for collection selection across all target types (#32)
+
+### Changed
+- Restyle collection tree with proper indentation, tree lines, and expand/collapse toggles (#32)
+
 ## [2.0.0] - 2026-04-24
 
 ### Added

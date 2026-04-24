@@ -183,6 +183,31 @@
       }
     }
   },
+  "/targets/{target_id}/community-tree": {
+    "get": {
+      "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#get_community_tree",
+      "operationId": "getSWORDCommunityTree",
+      "tags": ["sword"],
+      "parameters": [
+        {
+          "description": "Target identifier",
+          "in": "path",
+          "name": "target_id",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "produces": ["application/json"],
+      "responses": {
+        "200": { "description": "Community/collection hierarchy tree" },
+        "404": { "description": "Target not found" },
+        "500": { "description": "Internal server error" }
+      },
+      "x-koha-authorization": {
+        "permissions": { "editcatalogue": "1" }
+      }
+    }
+  },
   "/targets/{target_id}/collections": {
     "get": {
       "x-mojo-to": "Com::Theke::SWORDPublisher::Controller#get_collections",

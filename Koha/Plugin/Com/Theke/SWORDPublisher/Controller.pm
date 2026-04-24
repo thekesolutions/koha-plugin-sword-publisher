@@ -260,6 +260,59 @@ sub get_sub_collections {
     };
 }
 
+=head3 get_community_tree
+
+Fetches the DSpace community/collection hierarchy via the REST API and
+maps SWORD collection hrefs onto the tree nodes.
+
+=cut
+
+sub get_community_tree {
+    my $c = shift->openapi->valid_input or return;
+
+    my $target = $plugin->sword_find_target( $c->param('target_id') );
+
+    return $c->render_resource_not_found("Target")
+        unless $target;
+
+    return try {
+        # Derive DSpace base URL from service document URL
+        my $sd_url   = $target->service_document_url;
+        my $base_url = $sd_url;
+        $base_url =~ s{/server/swordv2/servicedocument.*}{};
+
+        # Fetch SWORD service document for collection hrefs
+        my $workspaces = $target->client->get_service_document($sd_url);
+        my %href_by_name;
+        for my $ws ( @{$workspaces} ) {
+            for my $col ( @{ $ws->{collections} } ) {
+                $href_by_name{ $col->{title} } = $col->{href};
+            }
+        }
+
+        # Fetch DSpace REST API community tree
+        my $tree = $target->client->get_community_tree($base_url);
+
+        # Map SWORD hrefs onto collection nodes
+        my $map_hrefs;
+        $map_hrefs = sub {
+            my ($nodes) = @_;
+            for my $node ( @{$nodes} ) {
+                if ( $node->{type} eq 'collection' ) {
+                    $node->{href} = $href_by_name{ $node->{name} } // '';
+                    delete $node->{id};
+                }
+                $map_hrefs->( $node->{children} ) if $node->{children};
+            }
+        };
+        $map_hrefs->($tree);
+
+        return $c->render( status => 200, openapi => $tree );
+    } catch {
+        $c->unhandled_exception($_);
+    };
+}
+
 =head3 test_connection
 
 Tests connectivity to a SWORD target by fetching its service document

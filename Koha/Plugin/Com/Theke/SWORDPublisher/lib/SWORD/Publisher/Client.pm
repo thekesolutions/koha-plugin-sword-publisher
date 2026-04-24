@@ -258,6 +258,74 @@ sub _parse_receipt {
     return $receipt;
 }
 
+=head2 get_community_tree
+
+    my $tree = $client->get_community_tree($base_url);
+
+Fetches the DSpace 7+ REST API community/collection hierarchy and returns
+a tree structure. C<$base_url> is the DSpace server base URL (derived from
+the service document URL by stripping C</server/swordv2/servicedocument>).
+
+Each node has: name, type (community|collection), children, and for
+collections: href (the SWORD collection IRI).
+
+=cut
+
+sub get_community_tree {
+    my ( $self, $base_url ) = @_;
+
+    my $api = "$base_url/server/api/core";
+
+    my $top = $self->_dspace_api_get("$api/communities/search/top?size=200");
+    my @tree;
+
+    for my $comm ( @{ $top->{_embedded}{communities} // [] } ) {
+        push @tree, $self->_build_community_node( $api, $comm );
+    }
+
+    return \@tree;
+}
+
+sub _build_community_node {
+    my ( $self, $api, $comm ) = @_;
+
+    my $cid  = $comm->{id};
+    my @children;
+
+    # Sub-communities
+    my $subs = $self->_dspace_api_get("$api/communities/$cid/subcommunities?size=200");
+    for my $sc ( @{ $subs->{_embedded}{subcommunities} // [] } ) {
+        push @children, $self->_build_community_node( $api, $sc );
+    }
+
+    # Collections
+    my $cols = $self->_dspace_api_get("$api/communities/$cid/collections?size=200");
+    for my $col ( @{ $cols->{_embedded}{collections} // [] } ) {
+        push @children, {
+            name => $col->{name},
+            type => 'collection',
+            id   => $col->{id},
+        };
+    }
+
+    return {
+        name     => $comm->{name},
+        type     => 'community',
+        children => \@children,
+    };
+}
+
+sub _dspace_api_get {
+    my ( $self, $url ) = @_;
+
+    my $tx = $self->ua->get( $url => { Accept => 'application/json' } );
+
+    die "DSpace API error fetching $url: " . $tx->result->code
+        unless $tx->result->is_success;
+
+    return $tx->result->json;
+}
+
 sub _auth_header {
     my ($self) = @_;
 

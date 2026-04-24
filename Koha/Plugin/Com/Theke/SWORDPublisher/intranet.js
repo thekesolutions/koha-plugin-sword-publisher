@@ -29,6 +29,7 @@ $(document).ready(function () {
       "      </div>" +
       '      <div id="sword-step-2" class="sword-step" style="display:none">' +
       "        <label>" + S.select_collection + "</label>" +
+      '        <input type="text" id="sword-collection-filter" class="form-control sword-filter-input" placeholder="' + S.filter_placeholder + '" style="display:none" />' +
       '        <div id="sword-collections-tree"></div>' +
       "      </div>" +
       '      <div id="sword-step-3" class="sword-step" style="display:none">' +
@@ -76,6 +77,7 @@ $(document).ready(function () {
   var state = {
     target_id: null,
     target_name: null,
+    target_type: null,
     collection_iri: null,
     collection_name: null,
     files: [],
@@ -110,9 +112,14 @@ $(document).ready(function () {
     var selected = $(this).find(":selected");
     state.target_id = selected.val();
     state.target_name = selected.text();
+    state.target_type = selected.data("type");
 
     if (state.target_id) {
-      loadCollections(state.target_id);
+      if (state.target_type === "dspace") {
+        loadDSpaceTree(state.target_id);
+      } else {
+        loadCollections(state.target_id);
+      }
     }
   });
 
@@ -125,6 +132,7 @@ $(document).ready(function () {
     state = {
       target_id: null,
       target_name: null,
+      target_type: null,
       collection_iri: null,
       collection_name: null,
       files: [],
@@ -135,6 +143,7 @@ $(document).ready(function () {
     $("#sword-loading").hide();
     $("#sword-file-input").val("");
     $("#sword-file-list").empty();
+    $("#sword-collection-filter").val("").hide();
     showFooter("cancel");
   }
 
@@ -170,6 +179,7 @@ $(document).ready(function () {
           select.append(
             $("<option>")
               .val(target.target_id)
+              .data("type", target.type)
               .text(target.name + " (" + target.type + ")"),
           );
         });
@@ -179,6 +189,89 @@ $(document).ready(function () {
         showError(S.error_targets);
       },
     });
+  }
+
+  function selectCollection(link) {
+    state.collection_iri = link.data("href");
+    state.collection_name = link.data("title");
+    $(".sword-node-label").removeClass("selected");
+    link.addClass("selected");
+    showStep3();
+  }
+
+  function buildCollectionNode(col, target_id) {
+    var li = $("<li>");
+    var node = $("<div>").addClass("sword-node");
+    var hasSubs = col.sub_services && col.sub_services.length;
+
+    if (hasSubs) {
+      var toggle = $("<button>").addClass("sword-node-toggle").html("&#9654;");
+      node.append(toggle);
+    }
+
+    var label = $("<a>")
+      .attr("href", "#")
+      .addClass("sword-node-label")
+      .text(col.title)
+      .data("href", col.href)
+      .data("title", col.title);
+
+    if (col.abstract) label.attr("title", col.abstract);
+
+    label.on("click", function (e) {
+      e.preventDefault();
+      selectCollection($(this));
+    });
+
+    node.append(label);
+    li.append(node);
+
+    if (hasSubs) {
+      var childList = $("<ul>").addClass("sword-tree").hide();
+      li.append(childList);
+
+      var loaded = false;
+      toggle.on("click", function () {
+        if (loaded) {
+          childList.toggle();
+          toggle.html(childList.is(":visible") ? "&#9660;" : "&#9654;");
+          return;
+        }
+
+        toggle.html('<i class="fa fa-spinner fa-spin"></i>');
+        var urls = col.sub_services;
+        var pending = urls.length;
+
+        $.each(urls, function (k, url) {
+          $.ajax({
+            url:
+              "/api/v1/contrib/sword/targets/" +
+              encodeURIComponent(target_id) +
+              "/sub-collections",
+            method: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({ url: url }),
+            success: function (workspaces) {
+              $.each(workspaces, function (m, ws) {
+                $.each(ws.collections, function (n, subCol) {
+                  childList.append(buildCollectionNode(subCol, target_id));
+                });
+              });
+            },
+            complete: function () {
+              pending--;
+              if (pending === 0) {
+                loaded = true;
+                childList.show();
+                toggle.html("&#9660;");
+              }
+            },
+          });
+        });
+      });
+    }
+
+    return li;
   }
 
   function loadCollections(target_id) {
@@ -197,129 +290,122 @@ $(document).ready(function () {
 
         $.each(workspaces, function (i, ws) {
           var wsDiv = $("<div>").addClass("sword-workspace");
-          wsDiv.append($("<strong>").text(ws.title));
+          var wsTitle = $("<div>").addClass("sword-workspace-title");
+          wsTitle.append($("<i>").addClass("fa fa-folder-open"));
+          wsTitle.append(document.createTextNode(ws.title));
+          wsDiv.append(wsTitle);
 
-          var list = $("<ul>").addClass("sword-collection-list");
+          var list = $("<ul>").addClass("sword-tree");
           $.each(ws.collections, function (j, col) {
-            var item = $("<li>");
-            var link = $("<a>")
-              .attr("href", "#")
-              .text(col.title)
-              .data("href", col.href)
-              .data("title", col.title);
-
-            if (col.abstract) {
-              link.attr("title", col.abstract);
-            }
-
-            link.on("click", function (e) {
-              e.preventDefault();
-              state.collection_iri = $(this).data("href");
-              state.collection_name = $(this).data("title");
-              $(".sword-collection-list a").removeClass("selected");
-              $(this).addClass("selected");
-              showStep3();
-            });
-
-            item.append(link);
-
-            // Show expandable sub-services
-            if (col.sub_services && col.sub_services.length) {
-              var subContainer = $("<ul>")
-                .addClass("sword-collection-list sword-sub-collections")
-                .hide();
-              var toggle = $("<a>")
-                .attr("href", "#")
-                .addClass("sword-sub-toggle")
-                .text(" ▸ " + col.sub_services.length + " " + S.sub_collections)
-                .data("target-id", target_id)
-                .data("urls", col.sub_services)
-                .data("loaded", false);
-
-              toggle.on("click", function (e) {
-                e.preventDefault();
-                var btn = $(this);
-                var container = btn.siblings(".sword-sub-collections");
-
-                if (btn.data("loaded")) {
-                  container.toggle();
-                  btn.text(
-                    container.is(":visible")
-                      ? " ▾ " + btn.data("urls").length + " " + S.sub_collections
-                      : " ▸ " + btn.data("urls").length + " " + S.sub_collections,
-                  );
-                  return;
-                }
-
-                btn.text(" ⏳ " + S.sub_loading);
-                var urls = btn.data("urls");
-                var tid = btn.data("target-id");
-                var pending = urls.length;
-
-                $.each(urls, function (k, url) {
-                  $.ajax({
-                    url:
-                      "/api/v1/contrib/sword/targets/" +
-                      encodeURIComponent(tid) +
-                      "/sub-collections",
-                    method: "POST",
-                    contentType: "application/json",
-                    data: JSON.stringify({ url: url }),
-                    success: function (workspaces) {
-                      $.each(workspaces, function (m, ws) {
-                        $.each(ws.collections, function (n, subCol) {
-                          var subItem = $("<li>");
-                          var subLink = $("<a>")
-                            .attr("href", "#")
-                            .text(subCol.title)
-                            .data("href", subCol.href)
-                            .data("title", subCol.title);
-
-                          subLink.on("click", function (ev) {
-                            ev.preventDefault();
-                            state.collection_iri = $(this).data("href");
-                            state.collection_name = $(this).data("title");
-                            $(".sword-collection-list a").removeClass(
-                              "selected",
-                            );
-                            $(this).addClass("selected");
-                            showStep3();
-                          });
-
-                          subItem.append(subLink);
-                          container.append(subItem);
-                        });
-                      });
-                    },
-                    complete: function () {
-                      pending--;
-                      if (pending === 0) {
-                        btn.data("loaded", true);
-                        container.show();
-                        btn.text(" ▾ " + urls.length + " " + S.sub_collections);
-                      }
-                    },
-                  });
-                });
-              });
-
-              item.append(toggle);
-              item.append(subContainer);
-            }
-
-            list.append(item);
+            list.append(buildCollectionNode(col, target_id));
           });
 
           wsDiv.append(list);
           tree.append(wsDiv);
         });
 
-        $("#sword-step-2").show();
+        showFilterAndStep2();
       },
       error: function () {
         hideLoading();
         showError(S.error_collections);
       },
+    });
+  }
+
+  function loadDSpaceTree(target_id) {
+    showLoading();
+    $("#sword-step-2").hide();
+    $.ajax({
+      url:
+        "/api/v1/contrib/sword/targets/" +
+        encodeURIComponent(target_id) +
+        "/community-tree",
+      method: "GET",
+      success: function (tree) {
+        hideLoading();
+        var container = $("#sword-collections-tree");
+        container.empty();
+
+        var list = $("<ul>").addClass("sword-tree");
+        $.each(tree, function (i, node) {
+          list.append(buildDSpaceNode(node));
+        });
+        container.append(list);
+
+        showFilterAndStep2();
+      },
+      error: function () {
+        hideLoading();
+        // Fallback to flat SWORD list
+        loadCollections(target_id);
+      },
+    });
+  }
+
+  function buildDSpaceNode(node) {
+    var li = $("<li>");
+    var div = $("<div>").addClass("sword-node");
+
+    if (node.type === "community") {
+      var toggle = $("<button>").addClass("sword-node-toggle").html("&#9660;");
+      div.append(toggle);
+      div.append($("<span>").addClass("sword-community-label").text(node.name));
+      li.append(div);
+
+      var childList = $("<ul>").addClass("sword-tree");
+      $.each(node.children || [], function (i, child) {
+        childList.append(buildDSpaceNode(child));
+      });
+      li.append(childList);
+
+      toggle.on("click", function () {
+        childList.toggle();
+        toggle.html(childList.is(":visible") ? "&#9660;" : "&#9654;");
+      });
+    } else {
+      var label = $("<a>")
+        .attr("href", "#")
+        .addClass("sword-node-label")
+        .text(node.name)
+        .data("href", node.href)
+        .data("title", node.name);
+
+      label.on("click", function (e) {
+        e.preventDefault();
+        selectCollection($(this));
+      });
+
+      div.append(label);
+      li.append(div);
+    }
+
+    return li;
+  }
+
+  function showFilterAndStep2() {
+    var filter = $("#sword-collection-filter");
+    filter.show().val("");
+    $("#sword-step-2").show();
+
+    filter.off("input").on("input", function () {
+      var term = $(this).val().toLowerCase();
+      if (!term) {
+        // Show everything
+        $("#sword-collections-tree li").show();
+        $("#sword-collections-tree .sword-workspace").show();
+        return;
+      }
+      // Hide all, then show matches and their ancestors
+      $("#sword-collections-tree li").hide();
+      $("#sword-collections-tree .sword-workspace").hide();
+      $("#sword-collections-tree .sword-node-label, #sword-collections-tree .sword-community-label").each(function () {
+        if ($(this).text().toLowerCase().indexOf(term) !== -1) {
+          $(this).closest("li").show();
+          $(this).closest("li").parents("li").show();
+          $(this).closest(".sword-workspace").show();
+        }
+      });
     });
   }
 

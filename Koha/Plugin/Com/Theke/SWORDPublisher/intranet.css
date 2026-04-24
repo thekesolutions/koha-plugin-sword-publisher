@@ -45,50 +45,124 @@
     padding: 20px;
 }
 
-.sword-collection-list {
-    list-style: none;
-    padding-left: 10px;
-    max-height: 300px;
+/* --- Collection tree --- */
+
+#sword-collections-tree {
+    max-height: 350px;
     overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 8px;
+    background: #fafafa;
 }
 
-.sword-collection-list li {
-    padding: 5px 0;
+.sword-workspace {
+    margin-bottom: 4px;
 }
 
-.sword-collection-list a {
+.sword-workspace-title {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    font-weight: 600;
+    color: #333;
+    background: #eee;
+    border-radius: 3px;
+    margin-bottom: 2px;
+    font-size: 0.95em;
+}
+
+.sword-workspace-title i {
+    margin-right: 6px;
+    color: #888;
+}
+
+.sword-tree {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.sword-tree .sword-tree {
+    padding-left: 20px;
+    border-left: 1px solid #ccc;
+    margin-left: 8px;
+}
+
+.sword-tree li {
+    position: relative;
+    padding: 1px 0;
+}
+
+.sword-tree .sword-tree li::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 14px;
+    width: 16px;
+    border-bottom: 1px solid #ccc;
+}
+
+.sword-node {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sword-node-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #666;
+    font-size: 12px;
+    padding: 0;
+    flex-shrink: 0;
+    border-radius: 3px;
+}
+
+.sword-node-toggle:hover {
+    background: #ddd;
+}
+
+.sword-node-label {
     display: inline-block;
-    padding: 4px 8px;
+    padding: 3px 8px;
     border-radius: 3px;
     text-decoration: none;
+    color: #333;
+    cursor: pointer;
+    font-size: 0.9em;
 }
 
-.sword-collection-list a:hover,
-.sword-collection-list a.selected {
+.sword-node-label:hover,
+.sword-node-label.selected {
     background-color: #e8f0fe;
     color: #1a73e8;
 }
 
-.sword-sub-toggle {
+.sword-node-spinner {
     color: #888;
     font-size: 0.85em;
-    text-decoration: none;
-    cursor: pointer;
+    margin-left: 4px;
 }
 
-.sword-sub-toggle:hover {
+.sword-community-label {
+    font-weight: 600;
     color: #555;
+    font-size: 0.9em;
+    padding: 3px 4px;
 }
 
-.sword-sub-collections {
-    margin-left: 15px;
-    border-left: 2px solid #ddd;
-    padding-left: 10px;
+.sword-filter-input {
+    margin-bottom: 8px;
 }
 
-.sword-workspace {
-    margin-bottom: 15px;
-}
+/* --- End collection tree --- */
 
 #sword-loading {
     text-align: center;
