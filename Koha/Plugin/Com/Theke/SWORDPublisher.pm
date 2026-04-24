@@ -26,8 +26,11 @@ use base qw(Koha::Plugins::Base);
 use Encode qw(decode_utf8);
 use Module::Metadata;
 use Mojo::JSON qw(decode_json encode_json to_json);
+use Try::Tiny;
+use YAML::XS;
 
 use C4::Context;
+use C4::Languages;
 use Koha::Database;
 use Koha::Encryption;
 use Koha::Plugins;
@@ -88,8 +91,11 @@ sub configure {
         { class => ref($_), name => $_->get_metadata->{name} }
     } Koha::Plugins->new->GetPlugins({ method => 'generate_sword_metadata' });
 
+    my $strings = $self->get_strings;
+
     $template->param(
         converter_plugins => to_json( \@converter_plugins ),
+        strings           => $strings->{configure},
     );
 
     $self->output_html( $template->output() );
@@ -189,7 +195,9 @@ sub intranet_js {
     my ($self) = @_;
 
     my $intranet_js = decode_utf8( $self->mbf_read('intranet.js') );
-    return qq{<script>$intranet_js</script>};
+    my $strings     = $self->get_strings->{intranet};
+    my $strings_json = to_json($strings);
+    return qq{<script>var SWORD_STRINGS = $strings_json;</script><script>$intranet_js</script>};
 }
 
 =head3 intranet_head
@@ -248,6 +256,34 @@ sub sword_client {
 sub sword_metadata_converter {
     require SWORD::Publisher::MetadataConverter;
     return SWORD::Publisher::MetadataConverter->new;
+}
+
+=head3 get_strings
+
+    my $strings = $self->get_strings;
+
+Returns the translated strings for the current language.
+
+=cut
+
+sub get_strings {
+    my ($self) = @_;
+
+    my $lang       = C4::Languages::getlanguage( CGI->new );
+    my $plugin_dir = $self->bundle_path;
+    my $strings;
+
+    unless ( $lang eq 'en' ) {
+        try {
+            $strings = YAML::XS::LoadFile("$plugin_dir/i18n/$lang.yaml");
+        } catch {
+            warn "SWORD Publisher: Couldn't load '$lang' translation file.";
+        };
+    }
+
+    $strings //= YAML::XS::LoadFile("$plugin_dir/i18n/en.yaml");
+
+    return $strings;
 }
 
 =head3 get_targets

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0] - 2026-04-24
+
+### Added
+- i18n translation framework with YAML-based translation files (#31)
+- `get_strings()` method for language detection and string loading
+- `gulp i18n-sync` task for synchronizing translation files
+- Spanish (es-ES) translation
+
 ## [1.1.1] - 2026-04-01
 
 ### Fixed

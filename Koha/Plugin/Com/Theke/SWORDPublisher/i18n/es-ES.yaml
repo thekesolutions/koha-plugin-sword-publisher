@@ -1,0 +1,81 @@
+---
+configure:
+  page_title: SWORD Publisher — Configuración
+  breadcrumb_admin: Administración
+  breadcrumb_plugins: Plugins
+  breadcrumb_config: SWORD Publisher — Configuración
+  heading: SWORD Publisher — Configuración
+  description: Configurar destinos SWORD (DSpace, OJS, EPrints, etc.) para publicar registros bibliográficos.
+  new_target: Nuevo destino
+  col_name: Nombre
+  col_type: Tipo
+  col_service_url: URL del documento de servicio
+  col_actions: Acciones
+  modal_new_title: Nuevo destino
+  modal_edit_title: Editar destino
+  label_name: Nombre
+  label_type: Tipo
+  type_dspace: DSpace
+  type_omeka: Omeka
+  type_eprints: EPrints
+  type_other: Otro
+  label_service_url: URL del documento de servicio
+  label_username: Usuario
+  label_password: Contraseña
+  test_connection: Probar conexión
+  test_connected: Conectado
+  test_collections_count: colección(es)
+  label_metadata_source: Fuente de metadatos
+  radio_json_mapping: Mapeo de atributos JSON
+  radio_converter_plugin: Plugin conversor
+  label_attribute_mapping: Mapeo de atributos (JSON)
+  mapping_help: "Claves: campo+subcampo MARC (ej. \"245a\"). Valores: campo de metadatos DSpace (ej. \"dc.title\", \"dc.contributor.author\")"
+  label_converter_plugin: Plugin conversor
+  converter_plugin_help: El plugin debe implementar generate_sword_metadata
+  select_placeholder: "-- Seleccionar --"
+  label_url_description: Descripción de URL predeterminada
+  url_description_placeholder: ej. Disponible en el repositorio DSpace
+  url_description_help: Texto predeterminado para 856$z al agregar el enlace del repositorio al registro
+  btn_save: Guardar
+  btn_cancel: Cancelar
+  btn_edit: Editar
+  btn_delete: Eliminar
+  confirm_delete: ¿Eliminar este destino?
+  error_delete: Error al eliminar
+  error_save: Error al guardar
+  error_test_failed: Error en la solicitud
+intranet:
+  btn_publish: Publicar
+  modal_title: Publicar en repositorio
+  select_target: "Seleccionar repositorio destino:"
+  select_placeholder: "-- Seleccionar --"
+  select_collection: "Seleccionar colección:"
+  label_metadata: "Metadatos a depositar:"
+  col_element: Elemento
+  col_value: Valor
+  label_target: "Destino:"
+  label_collection: "Colección:"
+  label_upload: "Subir archivo(s) al paquete:"
+  label_files: "Archivos:"
+  btn_save_url_close: Guardar URL y cerrar
+  btn_deposit: Depositar
+  btn_continue: Continuar
+  btn_close: Cerrar
+  btn_cancel: Cancelar
+  loading: Cargando...
+  sub_collections: sub-colección(es)
+  sub_loading: Cargando...
+  deposit_success: Depósito exitoso
+  label_status: "Estado:"
+  label_title: "Título:"
+  label_treatment: "Tratamiento:"
+  link_view_repository: Ver en repositorio
+  checkbox_add_url: Agregar URL al registro bibliográfico
+  label_url: URL
+  label_description: Descripción
+  no_files: Ninguno (solo metadatos)
+  error_targets: Error al cargar destinos. Verifique la configuración del plugin.
+  error_collections: Error al obtener colecciones del servidor destino.
+  error_metadata: Error al cargar la vista previa de metadatos.
+  error_deposit: Error en el depósito.
+  error_save_url: Error

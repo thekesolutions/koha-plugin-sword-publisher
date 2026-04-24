@@ -1,4 +1,6 @@
 $(document).ready(function () {
+  var S = SWORD_STRINGS;
+
   // Only run on biblio detail page
   var biblio_id = $('input[type="hidden"][name="bib"]').val();
   if (!biblio_id) return;
@@ -7,7 +9,7 @@ $(document).ready(function () {
   $("#toolbar").append(
     '<div class="btn-group">' +
       '<a class="btn btn-default" id="sword-publish-btn">' +
-      '<i class="fa fa-upload"></i> Publish</a></div>',
+      '<i class="fa fa-upload"></i> ' + S.btn_publish + '</a></div>',
   );
 
   // Inject the modal HTML
@@ -15,57 +17,57 @@ $(document).ready(function () {
     '<div id="sword-modal" class="sword-modal-overlay" style="display:none">' +
       '  <div class="sword-modal-content">' +
       '    <div class="sword-modal-header">' +
-      "      <h3>Publish to repository</h3>" +
+      "      <h3>" + S.modal_title + "</h3>" +
       '      <button type="button" class="sword-modal-close">&times;</button>' +
       "    </div>" +
       '    <div class="sword-modal-body">' +
       '      <div id="sword-step-1" class="sword-step">' +
-      '        <label for="sword-target-select">Select target repository:</label>' +
+      '        <label for="sword-target-select">' + S.select_target + '</label>' +
       '        <select id="sword-target-select" class="form-control">' +
-      '          <option value="">-- Select --</option>' +
+      '          <option value="">' + S.select_placeholder + '</option>' +
       "        </select>" +
       "      </div>" +
       '      <div id="sword-step-2" class="sword-step" style="display:none">' +
-      "        <label>Select collection:</label>" +
+      "        <label>" + S.select_collection + "</label>" +
       '        <div id="sword-collections-tree"></div>' +
       "      </div>" +
       '      <div id="sword-step-3" class="sword-step" style="display:none">' +
-      "        <label>Metadata to be deposited:</label>" +
+      "        <label>" + S.label_metadata + "</label>" +
       '        <table class="table table-striped table-condensed" id="sword-preview-table">' +
-      "          <thead><tr><th>Element</th><th>Value</th></tr></thead>" +
+      "          <thead><tr><th>" + S.col_element + "</th><th>" + S.col_value + "</th></tr></thead>" +
       '          <tbody id="sword-preview-body"></tbody>' +
       "        </table>" +
       "      </div>" +
       '      <div id="sword-step-4" class="sword-step" style="display:none">' +
-      '        <p><strong>Target:</strong> <span id="sword-selected-target-name"></span></p>' +
-      '        <p><strong>Collection:</strong> <span id="sword-selected-collection-name"></span></p>' +
-      '        <label>Upload file(s) to bundle:</label>' +
+      '        <p><strong>' + S.label_target + '</strong> <span id="sword-selected-target-name"></span></p>' +
+      '        <p><strong>' + S.label_collection + '</strong> <span id="sword-selected-collection-name"></span></p>' +
+      '        <label>' + S.label_upload + '</label>' +
       '        <input type="file" id="sword-file-input" class="form-control" multiple />' +
       '        <ul id="sword-file-list" class="list-group" style="margin-top:10px"></ul>' +
       "      </div>" +
       '      <div id="sword-step-5" class="sword-step" style="display:none">' +
-      '        <p><strong>Target:</strong> <span id="sword-confirm-target"></span></p>' +
-      '        <p><strong>Collection:</strong> <span id="sword-confirm-collection"></span></p>' +
-      '        <p><strong>Files:</strong> <span id="sword-confirm-files"></span></p>' +
+      '        <p><strong>' + S.label_target + '</strong> <span id="sword-confirm-target"></span></p>' +
+      '        <p><strong>' + S.label_collection + '</strong> <span id="sword-confirm-collection"></span></p>' +
+      '        <p><strong>' + S.label_files + '</strong> <span id="sword-confirm-files"></span></p>' +
       "      </div>" +
       '      <div id="sword-step-result" class="sword-step" style="display:none">' +
       '        <div id="sword-result-content"></div>' +
       "      </div>" +
       '      <div id="sword-loading" style="display:none">' +
-      '        <i class="fa fa-spinner fa-spin"></i> Loading...' +
+      '        <i class="fa fa-spinner fa-spin"></i> ' + S.loading +
       "      </div>" +
       "    </div>" +
       '    <div class="sword-modal-footer">' +
       '      <button id="sword-url-save-close" class="btn btn-primary" style="display:none">' +
-      '        <i class="fa fa-save"></i> Save URL and close</button>' +
+      '        <i class="fa fa-save"></i> ' + S.btn_save_url_close + '</button>' +
       '      <button id="sword-submit-btn" class="btn btn-primary" style="display:none">' +
-      '        <i class="fa fa-paper-plane"></i> Deposit</button>' +
+      '        <i class="fa fa-paper-plane"></i> ' + S.btn_deposit + '</button>' +
       '      <button id="sword-upload-continue" class="btn btn-primary" style="display:none">' +
-      '        <i class="fa fa-arrow-right"></i> Continue</button>' +
+      '        <i class="fa fa-arrow-right"></i> ' + S.btn_continue + '</button>' +
       '      <button id="sword-preview-continue" class="btn btn-primary" style="display:none">' +
-      '        <i class="fa fa-arrow-right"></i> Continue</button>' +
-      '      <button id="sword-close-btn" class="btn btn-default" style="display:none">Close</button>' +
-      '      <button id="sword-cancel-btn" class="btn btn-default">Cancel</button>' +
+      '        <i class="fa fa-arrow-right"></i> ' + S.btn_continue + '</button>' +
+      '      <button id="sword-close-btn" class="btn btn-default" style="display:none">' + S.btn_close + '</button>' +
+      '      <button id="sword-cancel-btn" class="btn btn-default">' + S.btn_cancel + '</button>' +
       "    </div>" +
       "  </div>" +
       "</div>",
@@ -174,7 +176,7 @@ $(document).ready(function () {
       },
       error: function () {
         hideLoading();
-        showError("Failed to load targets. Check plugin configuration.");
+        showError(S.error_targets);
       },
     });
   }
@@ -229,7 +231,7 @@ $(document).ready(function () {
               var toggle = $("<a>")
                 .attr("href", "#")
                 .addClass("sword-sub-toggle")
-                .text(" ▸ " + col.sub_services.length + " sub-collection(s)")
+                .text(" ▸ " + col.sub_services.length + " " + S.sub_collections)
                 .data("target-id", target_id)
                 .data("urls", col.sub_services)
                 .data("loaded", false);
@@ -243,13 +245,13 @@ $(document).ready(function () {
                   container.toggle();
                   btn.text(
                     container.is(":visible")
-                      ? " ▾ " + btn.data("urls").length + " sub-collection(s)"
-                      : " ▸ " + btn.data("urls").length + " sub-collection(s)",
+                      ? " ▾ " + btn.data("urls").length + " " + S.sub_collections
+                      : " ▸ " + btn.data("urls").length + " " + S.sub_collections,
                   );
                   return;
                 }
 
-                btn.text(" ⏳ Loading...");
+                btn.text(" ⏳ " + S.sub_loading);
                 var urls = btn.data("urls");
                 var tid = btn.data("target-id");
                 var pending = urls.length;
@@ -294,7 +296,7 @@ $(document).ready(function () {
                       if (pending === 0) {
                         btn.data("loaded", true);
                         container.show();
-                        btn.text(" ▾ " + urls.length + " sub-collection(s)");
+                        btn.text(" ▾ " + urls.length + " " + S.sub_collections);
                       }
                     },
                   });
@@ -316,7 +318,7 @@ $(document).ready(function () {
       },
       error: function () {
         hideLoading();
-        showError("Failed to fetch collections from the target server.");
+        showError(S.error_collections);
       },
     });
   }
@@ -348,7 +350,7 @@ $(document).ready(function () {
       },
       error: function () {
         hideLoading();
-        showError("Failed to load metadata preview.");
+        showError(S.error_metadata);
       },
     });
   }
@@ -401,7 +403,7 @@ $(document).ready(function () {
     $("#sword-confirm-target").text(state.target_name);
     $("#sword-confirm-collection").text(state.collection_name);
     $("#sword-confirm-files").text(
-      state.files.length ? state.files.map(function (f) { return f.name; }).join(", ") : "None (metadata only)"
+      state.files.length ? state.files.map(function (f) { return f.name; }).join(", ") : S.no_files
     );
     $("#sword-step-5").show();
     showFooter("deposit");
@@ -429,39 +431,39 @@ $(document).ready(function () {
         hideLoading();
         var html =
           '<div class="alert alert-success">' +
-          '<h4><i class="fa fa-check"></i> Deposit successful</h4>' +
-          "<p><strong>Status:</strong> " +
+          '<h4><i class="fa fa-check"></i> ' + S.deposit_success + '</h4>' +
+          "<p><strong>" + S.label_status + "</strong> " +
           receipt.status +
           "</p>";
 
         if (receipt.title) {
-          html += "<p><strong>Title:</strong> " + receipt.title + "</p>";
+          html += "<p><strong>" + S.label_title + "</strong> " + receipt.title + "</p>";
         }
         if (receipt.treatment) {
           html +=
-            "<p><strong>Treatment:</strong> " + receipt.treatment + "</p>";
+            "<p><strong>" + S.label_treatment + "</strong> " + receipt.treatment + "</p>";
         }
         if (receipt.alternate_url) {
           html +=
             '<p><a href="' +
             receipt.alternate_url +
-            '" target="_blank">View in repository</a></p>';
+            '" target="_blank">' + S.link_view_repository + '</a></p>';
 
           var desc = receipt.default_url_description || "";
           html +=
             "<hr/>" +
             '<div class="form-group">' +
-            '  <label><input type="checkbox" id="sword-add-url" checked /> Add URL to catalog record</label>' +
+            '  <label><input type="checkbox" id="sword-add-url" checked /> ' + S.checkbox_add_url + '</label>' +
             "</div>" +
             '<div id="sword-url-fields">' +
             '  <div class="form-group">' +
-            '    <label for="sword-url-url">URL</label>' +
+            '    <label for="sword-url-url">' + S.label_url + '</label>' +
             '    <input type="text" class="form-control" id="sword-url-url" value="' +
             receipt.alternate_url.replace(/"/g, "&quot;") +
             '" />' +
             "  </div>" +
             '  <div class="form-group">' +
-            '    <label for="sword-url-description">Description</label>' +
+            '    <label for="sword-url-description">' + S.label_description + '</label>' +
             '    <input type="text" class="form-control" id="sword-url-description" value="' +
             desc.replace(/"/g, "&quot;") +
             '" />' +
@@ -499,7 +501,7 @@ $(document).ready(function () {
                 closeModal();
               },
               error: function (xhr) {
-                var msg = "Failed";
+                var msg = S.error_save_url;
                 try {
                   msg = JSON.parse(xhr.responseText).error || msg;
                 } catch (e) {}
@@ -518,7 +520,7 @@ $(document).ready(function () {
       },
       error: function (xhr) {
         hideLoading();
-        var msg = "Deposit failed.";
+        var msg = S.error_deposit;
         try {
           var err = JSON.parse(xhr.responseText);
           msg = err.error || msg;

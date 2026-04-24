@@ -2,7 +2,7 @@
 [% USE Asset %]
 
 [% INCLUDE 'doc-head-open.inc' %]
-<title>Koha &rsaquo; Plugins &rsaquo; SWORD Publisher &rsaquo; Configuration</title>
+<title>Koha &rsaquo; Plugins &rsaquo; [% strings.breadcrumb_config | html %]</title>
 [% INCLUDE 'doc-head-close.inc' %]
 [% INCLUDE 'datatables.inc' %]
 
@@ -15,13 +15,13 @@
 [% WRAPPER 'sub-header.inc' %]
     [% WRAPPER breadcrumbs %]
         [% WRAPPER breadcrumb_item %]
-            <a href="/cgi-bin/koha/admin/admin-home.pl">Administration</a>
+            <a href="/cgi-bin/koha/admin/admin-home.pl">[% strings.breadcrumb_admin | html %]</a>
         [% END %]
         [% WRAPPER breadcrumb_item %]
-            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">[% strings.breadcrumb_plugins | html %]</a>
         [% END %]
         [% WRAPPER breadcrumb_item bc_active= 1 %]
-            <span>SWORD Publisher &mdash; Configuration</span>
+            <span>[% strings.breadcrumb_config | html %]</span>
         [% END %]
     [% END #/ WRAPPER breadcrumbs %]
 [% END #/ WRAPPER sub-header.inc %]
@@ -36,21 +36,21 @@
 <div class="main container-fluid">
     <div class="row">
         <div class="col-md-10 order-md-2 order-sm-1">
-            <h1>SWORD Publisher &mdash; Configuration</h1>
+            <h1>[% strings.heading | html %]</h1>
 
-            <p>Configure SWORD targets (DSpace, OJS, EPrints, etc.) for publishing bibliographic records.</p>
+            <p>[% strings.description | html %]</p>
 
             <div id="toolbar" class="btn-toolbar">
-                <button type="button" id="sword-add-target" class="btn btn-default"> <i class="fa fa-plus"></i> New target </button>
+                <button type="button" id="sword-add-target" class="btn btn-default"> <i class="fa fa-plus"></i> [% strings.new_target | html %] </button>
             </div>
 
             <table id="sword-targets-table" class="table table-striped">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Service Document URL</th>
-                        <th class="noExport notesort">Actions</th>
+                        <th>[% strings.col_name | html %]</th>
+                        <th>[% strings.col_type | html %]</th>
+                        <th>[% strings.col_service_url | html %]</th>
+                        <th class="noExport notesort">[% strings.col_actions | html %]</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -67,72 +67,73 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h4 class="modal-title" id="sword-modal-title">Target</h4>
+                <h4 class="modal-title" id="sword-modal-title">[% strings.modal_new_title | html %]</h4>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="sword-target-id" />
                 <div class="form-group">
-                    <label for="sword-name">Name</label>
+                    <label for="sword-name">[% strings.label_name | html %]</label>
                     <input type="text" class="form-control" id="sword-name" />
                 </div>
                 <div class="form-group">
-                    <label for="sword-type">Type</label>
+                    <label for="sword-type">[% strings.label_type | html %]</label>
                     <select class="form-control" id="sword-type">
-                        <option value="dspace">DSpace</option>
-                        <option value="ojs">Omeka</option>
-                        <option value="eprints">EPrints</option>
-                        <option value="other">Other</option>
+                        <option value="dspace">[% strings.type_dspace | html %]</option>
+                        <option value="ojs">[% strings.type_omeka | html %]</option>
+                        <option value="eprints">[% strings.type_eprints | html %]</option>
+                        <option value="other">[% strings.type_other | html %]</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="sword-url">Service document URL</label>
+                    <label for="sword-url">[% strings.label_service_url | html %]</label>
                     <input type="url" class="form-control" id="sword-url" />
                 </div>
                 <div class="form-group">
-                    <label for="sword-username">Username</label>
+                    <label for="sword-username">[% strings.label_username | html %]</label>
                     <input type="text" class="form-control" id="sword-username" />
                 </div>
                 <div class="form-group">
-                    <label for="sword-password">Password</label>
+                    <label for="sword-password">[% strings.label_password | html %]</label>
                     <input type="password" class="form-control" id="sword-password" />
                 </div>
                 <div class="form-group">
-                    <button type="button" id="sword-test-btn" class="btn btn-default btn-sm"> <i class="fa fa-plug"></i> Test connection </button>
+                    <button type="button" id="sword-test-btn" class="btn btn-default btn-sm"> <i class="fa fa-plug"></i> [% strings.test_connection | html %] </button>
                     <span id="sword-test-result"></span>
                 </div>
                 <div class="form-group">
-                    <label>Metadata source</label>
+                    <label>[% strings.label_metadata_source | html %]</label>
                     <div>
-                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="mapping" checked /> JSON attribute mapping</label>
-                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="plugin" /> Converter plugin</label>
+                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="mapping" checked /> [% strings.radio_json_mapping | html %]</label>
+                        <label class="radio-inline"><input type="radio" name="sword-metadata-source" value="plugin" /> [% strings.radio_converter_plugin | html %]</label>
                     </div>
                 </div>
                 <div id="sword-mapping-group" class="form-group">
-                    <label for="sword-mapping">Attribute mapping (JSON)</label>
+                    <label for="sword-mapping">[% strings.label_attribute_mapping | html %]</label>
                     <textarea class="form-control" id="sword-mapping" rows="6"></textarea>
-                    <small class="text-muted">Keys: MARC field+subfield (e.g. "245a"). Values: DSpace metadata field (e.g. "dc.title", "dc.contributor.author")</small>
+                    <small class="text-muted">[% strings.mapping_help | html %]</small>
                 </div>
                 <div id="sword-plugin-group" class="form-group" style="display:none">
-                    <label for="sword-metadata-plugin">Converter plugin</label>
+                    <label for="sword-metadata-plugin">[% strings.label_converter_plugin | html %]</label>
                     <select class="form-control" id="sword-metadata-plugin">
-                        <option value="">-- Select --</option>
+                        <option value="">[% strings.select_placeholder | html %]</option>
                     </select>
-                    <small class="text-muted">Plugin must implement <code>generate_sword_metadata</code></small>
+                    <small class="text-muted">[% strings.converter_plugin_help | html %]</small>
                 </div>
                 <div class="form-group">
-                    <label for="sword-url-desc">Default URL description</label>
-                    <input type="text" class="form-control" id="sword-url-desc" placeholder="e.g. Available in DSpace repository" />
-                    <small class="text-muted">Default text for 856$z when adding the repository link to the record</small>
+                    <label for="sword-url-desc">[% strings.label_url_description | html %]</label>
+                    <input type="text" class="form-control" id="sword-url-desc" placeholder="[% strings.url_description_placeholder | html %]" />
+                    <small class="text-muted">[% strings.url_description_help | html %]</small>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" id="sword-modal-save" class="btn btn-primary">Save</button>
-                <button type="button" id="sword-modal-cancel" class="btn btn-default">Cancel</button>
+                <button type="button" id="sword-modal-save" class="btn btn-primary">[% strings.btn_save | html %]</button>
+                <button type="button" id="sword-modal-cancel" class="btn btn-default">[% strings.btn_cancel | html %]</button>
             </div>
         </div>
     </div>
 </div>
 <script>
+    var SWORD_CFG_STRINGS = [%- USE JSON.Escape; strings.json -%];
     $(document).ready(function () {
         var API = "/api/v1/contrib/sword";
 
@@ -191,10 +192,10 @@
                         return (
                             '<button class="btn btn-default btn-xs sword-edit" data-id="' +
                             data.target_id +
-                            '"><i class="fa fa-pencil"></i> Edit</button> ' +
+                            '"><i class="fa fa-pencil"></i> ' + SWORD_CFG_STRINGS.btn_edit + '</button> ' +
                             '<button class="btn btn-danger btn-xs sword-delete" data-id="' +
                             data.target_id +
-                            '"><i class="fa fa-trash"></i> Delete</button>'
+                            '"><i class="fa fa-trash"></i> ' + SWORD_CFG_STRINGS.btn_delete + '</button>'
                         );
                     },
                 },
@@ -209,7 +210,7 @@
 
         // Add target
         $("#sword-add-target").on("click", function () {
-            $("#sword-modal-title").text("New target");
+            $("#sword-modal-title").text(SWORD_CFG_STRINGS.modal_new_title);
             $("#sword-target-id").val("");
             $("#sword-name").val("");
             $("#sword-type").val("dspace");
@@ -236,7 +237,7 @@
                 });
             if (!row) return;
 
-            $("#sword-modal-title").text("Edit target");
+            $("#sword-modal-title").text(SWORD_CFG_STRINGS.modal_edit_title);
             $("#sword-target-id").val(row.target_id);
             $("#sword-name").val(row.name);
             $("#sword-type").val(row.type);
@@ -256,7 +257,7 @@
         $("#sword-targets-table").on("click", ".sword-delete", function () {
             var btn = $(this);
             var id = btn.data("id");
-            if (!confirm("Delete this target?")) return;
+            if (!confirm(SWORD_CFG_STRINGS.confirm_delete)) return;
 
             btn.prop("disabled", true);
             $.ajax({
@@ -266,7 +267,7 @@
                     refreshTable();
                 },
                 error: function (xhr) {
-                    alert("Delete failed: " + xhr.status);
+                    alert(SWORD_CFG_STRINGS.error_delete + ": " + xhr.status);
                     btn.prop("disabled", false);
                 },
             });
@@ -311,7 +312,7 @@
                     refreshTable();
                 },
                 error: function (xhr) {
-                    alert("Save failed: " + xhr.status);
+                    alert(SWORD_CFG_STRINGS.error_save + ": " + xhr.status);
                 },
                 complete: function () {
                     btn.prop("disabled", false);
@@ -330,7 +331,7 @@
             var result = $("#sword-test-result");
 
             btn.prop("disabled", true);
-            result.html('<i class="fa fa-spinner fa-spin"></i> Testing...');
+            result.html('<i class="fa fa-spinner fa-spin"></i> ' + SWORD_CFG_STRINGS.test_connection + '...');
 
             $.ajax({
                 url: API + "/test-connection",
@@ -344,13 +345,13 @@
                 }),
                 success: function (data) {
                     if (data.success) {
-                        result.html('<span class="text-success"><i class="fa fa-check"></i> Connected (' + data.collections_count + " collection(s))</span>");
+                        result.html('<span class="text-success"><i class="fa fa-check"></i> ' + SWORD_CFG_STRINGS.test_connected + ' (' + data.collections_count + " " + SWORD_CFG_STRINGS.test_collections_count + ")</span>");
                     } else {
                         result.html('<span class="text-danger"><i class="fa fa-times"></i> ' + $("<div>").text(data.error).html() + "</span>");
                     }
                 },
                 error: function (xhr) {
-                    result.html('<span class="text-danger"><i class="fa fa-times"></i> Request failed: ' + xhr.status + "</span>");
+                    result.html('<span class="text-danger"><i class="fa fa-times"></i> ' + SWORD_CFG_STRINGS.error_test_failed + ': ' + xhr.status + "</span>");
                 },
                 complete: function () {
                     btn.prop("disabled", false);
