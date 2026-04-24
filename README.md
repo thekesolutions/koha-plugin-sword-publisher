@@ -1,5 +1,9 @@
 # SWORD Publisher - Koha Plugin
 
+[![CI](https://github.com/thekesolutions/koha-plugin-sword-publisher/actions/workflows/main.yml/badge.svg)](https://github.com/thekesolutions/koha-plugin-sword-publisher/actions/workflows/main.yml)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/thekesolutions/koha-plugin-sword-publisher)](https://github.com/thekesolutions/koha-plugin-sword-publisher/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+
 Publish bibliographic records from Koha to DSpace repositories via the [SWORDv2 protocol](http://swordapp.github.io/SWORDv2-Profile/SWORDProfile.html).
 
 ## Features
@@ -153,6 +157,29 @@ git push --follow-tags
 ```
 
 CI will run tests against multiple Koha versions. When a version tag (`v*.*.*`) is pushed to `main`, the release job builds the KPZ and creates a GitHub release.
+
+### Translations
+
+All user-facing strings are in YAML files under `Koha/Plugin/Com/Theke/SWORDPublisher/i18n/`. The English file (`en.yaml`) is the source of truth.
+
+**Adding or changing strings:**
+
+1. Edit `i18n/en.yaml`
+2. Run `npx gulp i18n-sync` to propagate changes to all translation files
+3. New keys are added with an `__UNTRANSLATED__` prefix so translators can find them
+4. Deleted keys are automatically removed
+
+**Adding a new language:**
+
+1. Create an empty file, e.g. `i18n/fr-FR.yaml`
+2. Run `npx gulp i18n-sync` — it will be populated with all keys prefixed `__UNTRANSLATED__`
+3. Replace the prefixed values with translations
+
+**How it works:**
+
+- `en.yaml` has two sections: `configure` (for the configuration page template) and `intranet` (for the publish wizard JS)
+- The plugin detects the user's language via Koha's `C4::Languages` and loads the matching YAML file, falling back to English
+- Template strings are passed as `[% strings.key %]` in TT; JS strings are injected as a `SWORD_STRINGS` object
 
 ### Running tests
 
