@@ -192,6 +192,10 @@ ktd --name sword --shell --run "
 "
 ```
 
+## Funding
+
+Development of this plugin was funded by the [Banco Central de la República Argentina (BCRA)](https://www.bcra.gob.ar/).
+
 ## License
 
 This plugin is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.
