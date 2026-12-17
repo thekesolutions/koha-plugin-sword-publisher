@@ -2,7 +2,7 @@
 
 ## What this is
 
-A Koha plugin that publishes bibliographic records to DSpace repositories via SWORDv2. Built by Theke Solutions. Private project, unreleased — breaking changes are acceptable.
+A Koha plugin that publishes bibliographic records to DSpace repositories via SWORDv2. Built by Theke Solutions.
 
 - **Repo**: `thekesolutions/koha-plugin-sword-publisher`
 - **License**: GPL-3.0
@@ -86,8 +86,6 @@ ktd --name sword --shell --run "
   prove -v t/
 "
 ```
-
-Test DSpace instance: `https://umaza-demo.dspace.theke.io`
 
 ## Conventions
 
