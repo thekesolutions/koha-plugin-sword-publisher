@@ -609,7 +609,9 @@ $(document).ready(function () {
         var msg = S.error_deposit;
         try {
           var err = JSON.parse(xhr.responseText);
-          msg = err.error || msg;
+          if (err.error) {
+            msg = $("<div/>").text(err.error).html();
+          }
         } catch (e) {}
         showError(msg);
         $("#sword-step-5").show();

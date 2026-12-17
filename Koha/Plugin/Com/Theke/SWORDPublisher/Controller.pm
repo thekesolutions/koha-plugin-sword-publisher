@@ -22,6 +22,7 @@ use Modern::Perl;
 use Mojo::Base 'Mojolicious::Controller';
 
 use Try::Tiny;
+use Scalar::Util qw( blessed );
 
 use Mojo::JSON qw(decode_json encode_json);
 
@@ -467,6 +468,16 @@ sub publish {
 
         return $c->render( status => 201, openapi => $receipt );
     } catch {
+        if ( blessed $_ && $_->isa('SWORD::Publisher::Exception::DepositFailed') ) {
+            $c->app->log->error( $_->message );
+            return $c->render(
+                status  => 502,
+                openapi => {
+                    error      => $_->message,
+                    error_code => 'deposit_failed',
+                }
+            );
+        }
         $c->unhandled_exception($_);
     };
 }

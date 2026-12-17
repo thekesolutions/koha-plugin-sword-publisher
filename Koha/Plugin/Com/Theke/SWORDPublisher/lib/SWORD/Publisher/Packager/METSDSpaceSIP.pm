@@ -37,6 +37,11 @@ Dublin Core metadata extracted from the Atom entry.
 sub build_zip {
     my ( $self, $files, $atom_entry ) = @_;
 
+    # Store entry names as UTF-8 and flag them as such (EFS, bit 11). Without
+    # it, non-ASCII filenames are written as Latin-1 and Java's zip reader
+    # (used by DSpace) rejects the package with "invalid CEN header".
+    local $Archive::Zip::UNICODE = 1;
+
     my $zip = Archive::Zip->new;
     for my $upload ( @{$files} ) {
         $zip->addString( $upload->slurp, $upload->filename );
@@ -121,16 +126,21 @@ sub _emit_dim_fields {
     $xpc->registerNs( 'atom',    'http://www.w3.org/2005/Atom' );
     $xpc->registerNs( 'dcterms', 'http://purl.org/dc/terms/' );
 
+    # Fields taken from atom elements; their dcterms counterparts are skipped
+    my %from_atom;
+
     # atom:title → dc.title
     my $title = $xpc->findvalue('//atom:title');
     if ( $title && $title =~ /\S/ ) {
         $xml->dataElement( 'dim:field', $title, mdschema => 'dc', element => 'title' );
+        $from_atom{'dc.title'} = 1;
     }
 
     # atom:summary → dc.description.abstract
     my $summary = $xpc->findvalue('//atom:summary');
     if ( $summary && $summary =~ /\S/ ) {
         $xml->dataElement( 'dim:field', $summary, mdschema => 'dc', element => 'description', qualifier => 'abstract' );
+        $from_atom{'dc.description.abstract'} = 1;
     }
 
     # atom:author → dc.contributor.author
@@ -150,8 +160,7 @@ sub _emit_dim_fields {
         my $dim_field = $node->getAttribute('dim') or next;
 
         # Skip if already emitted from atom elements above
-        next if $dim_field eq 'dc.title';
-        next if $dim_field eq 'dc.description.abstract';
+        next if $from_atom{$dim_field};
         next if $seen_values{"$dim_field:$value"};
 
         my @parts = split /\./, $dim_field;
@@ -159,6 +168,9 @@ sub _emit_dim_fields {
 
         my %attr = ( mdschema => $parts[0], element => $parts[1] );
         $attr{qualifier} = $parts[2] if $parts[2];
+
+        my $language = $node->getAttribute('language');
+        $attr{lang} = $language if $language;
 
         $xml->dataElement( 'dim:field', $value, %attr );
     }

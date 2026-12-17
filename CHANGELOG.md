@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Deposits with files failed on DSpace 8.0+ with HTTP 405 ("This server does not support RFC2387 Multipart uploads"): the package is now sent as a SWORDv2 binary deposit, which works on every DSpace version (#33)
+- Publish returns 502 with the repository's error message when the deposit is rejected or the repository cannot be reached, instead of a generic 500 (#33)
+- Language of mapped metadata fields is kept in the METS package (#33)
+- Files with non-ASCII names (e.g. `informe-gestión.pdf`) made DSpace reject the package ("invalid CEN header" / "Invalid UTF-8 middle byte"): zip entry names are now stored as UTF-8 (#33)
+- Mapped `dc.title` / `dc.description.abstract` fields are no longer dropped from the METS package when the Atom entry has no title/summary (#33)
+- Metadata-only deposits are sent UTF-8 encoded (#33)
+
 ## [2.1.0] - 2026-04-24
 
 ### Added

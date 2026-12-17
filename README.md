@@ -14,7 +14,7 @@ Publish bibliographic records from Koha to DSpace repositories via the [SWORDv2 
 - **File bundle**: upload multiple files, review and remove individual files before depositing
 - **Configurable metadata mapping**: map MARC fields to DSpace metadata fields per target
 - **Metadata preview**: review the generated metadata before depositing
-- **Multipart deposit**: sends metadata (METS DSpace SIP) and files in a single SWORDv2 request
+- **Single-request deposit**: packages metadata and files as a METS DSpace SIP and sends it as a SWORDv2 binary deposit (works with DSpace 8.0+, which no longer accepts multipart deposits)
 - **Deposit history**: tracks what was published where
 - **URL linking**: optionally adds the repository URL back to the catalog record (856 field)
 
@@ -26,7 +26,7 @@ Publish bibliographic records from Koha to DSpace repositories via the [SWORDv2 
 4. The librarian picks a collection and reviews the metadata preview
 5. The librarian uploads files to a bundle (add/remove as needed)
 6. A confirmation step shows target, collection, and file list before depositing
-7. The plugin converts the MARC record to a METS DSpace SIP package and POSTs a SWORDv2 multipart deposit
+7. The plugin converts the MARC record to a METS DSpace SIP package (metadata in `mets.xml` plus the files) and POSTs it as a SWORDv2 binary deposit; without files, the metadata is deposited as an Atom entry
 8. The deposit receipt is displayed (success, treatment, link to repository)
 
 ## Configuration

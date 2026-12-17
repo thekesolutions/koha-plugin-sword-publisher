@@ -15,6 +15,7 @@ use Mojo::Util qw(b64_encode);
 use XML::LibXML;
 use Digest::MD5;
 
+use SWORD::Publisher::Exceptions;
 use SWORD::Publisher::Packager;
 use XML::Writer;
 
@@ -123,11 +124,17 @@ sub get_service_document {
         packaging      => $packaging_iri,
     );
 
-Performs a SWORDv2 deposit. If files are provided, packages them using the
-appropriate Packager subclass and does a multipart deposit. Otherwise deposits
-metadata only.
+Performs a SWORDv2 deposit. If files are provided, packages them (together
+with the metadata from the Atom entry) using the appropriate Packager subclass
+and does a binary deposit of the package. Otherwise deposits metadata only.
 
-Returns a hashref with deposit receipt info.
+RFC2387 multipart deposits are not used: they were dropped from the SWORDv2
+server library DSpace relies on since 8.0 (io.gdcc:sword2-server 2.0.0), which
+answers them with 405. Binary deposits are supported by every DSpace version.
+
+Returns a hashref with deposit receipt info. Throws
+L<SWORD::Publisher::Exception::DepositFailed> if the server cannot be reached or
+does not accept the deposit.
 
 =cut
 
@@ -140,52 +147,28 @@ sub deposit {
     my $packaging  = $args{packaging} // 'http://purl.org/net/sword/package/METSDSpaceSIP';
 
     if ( @{$files} ) {
-        return $self->_multipart_deposit( $col_iri, $atom_entry, $files, $packaging );
+        return $self->_binary_deposit( $col_iri, $atom_entry, $files, $packaging );
     } else {
         return $self->_metadata_only_deposit( $col_iri, $atom_entry );
     }
 }
 
-sub _multipart_deposit {
+sub _binary_deposit {
     my ( $self, $col_iri, $atom_entry, $files, $packaging ) = @_;
 
     my $packager    = SWORD::Publisher::Packager->for_iri($packaging);
     my $zip_content = $packager->build_zip( $files, $atom_entry );
 
-    my $md5 = Digest::MD5->new;
-    $md5->add($zip_content);
-    my $md5_hex = $md5->hexdigest;
-
-    # Build multipart/related request
-    my $boundary = 'SWORDPublisher' . time();
-
-    my $atom_bytes = Encode::encode( 'UTF-8', $atom_entry );
-
-    my $body =
-          "--$boundary\r\n"
-        . "Content-Type: application/atom+xml; charset=\"utf-8\"\r\n"
-        . "Content-Disposition: form-data; name=atom\r\n"
-        . "MIME-Version: 1.0\r\n" . "\r\n"
-        . $atom_bytes . "\r\n"
-        . "--$boundary\r\n"
-        . "Content-Type: application/zip\r\n"
-        . "Content-Disposition: form-data; name=payload; filename=\"deposit.zip\"\r\n"
-        . "Content-MD5: $md5_hex\r\n"
-        . "Packaging: $packaging\r\n"
-        . "MIME-Version: 1.0\r\n" . "\r\n"
-        . $zip_content . "\r\n"
-        . "--$boundary--\r\n";
-
-    my $tx = $self->ua->build_tx(
-        POST => $col_iri => {
-            Authorization  => $self->_auth_header,
-            'Content-Type' => "multipart/related; boundary=$boundary; type=\"application/atom+xml\"",
-            'In-Progress'  => 'false',
-            'MIME-Version' => '1.0',
-        }
+    my $tx = $self->ua->post(
+        $col_iri => {
+            Authorization         => $self->_auth_header,
+            'Content-Type'        => 'application/zip',
+            'Content-Disposition' => 'attachment; filename=deposit.zip',
+            'Content-MD5'         => Digest::MD5::md5_hex($zip_content),
+            'Packaging'           => $packaging,
+            'In-Progress'         => 'false',
+        } => $zip_content
     );
-    $tx->req->body($body);
-    $tx = $self->ua->start($tx);
 
     return $self->_parse_receipt($tx);
 }
@@ -198,7 +181,7 @@ sub _metadata_only_deposit {
             Authorization  => $self->_auth_header,
             'Content-Type' => 'application/atom+xml;type=entry',
             'In-Progress'  => 'false',
-        } => $atom_entry
+        } => Encode::encode( 'UTF-8', $atom_entry )
     );
 
     return $self->_parse_receipt($tx);
@@ -207,7 +190,16 @@ sub _metadata_only_deposit {
 sub _parse_receipt {
     my ( $self, $tx ) = @_;
 
-    my $res = $tx->result;
+    my $res = eval { $tx->result };
+    unless ($res) {
+        my $error = $@ || 'unknown error';
+        $error =~ s/\s+at \S+ line \d+\.?\s*$//;
+        SWORD::Publisher::Exception::DepositFailed->throw(
+            message => sprintf( "SWORD deposit failed: %s (URL: %s)", $error, $tx->req->url ),
+            url     => $tx->req->url->to_string,
+            details => $error,
+        );
+    }
 
     unless ( $res->is_success ) {
         my $body    = $res->body // '';
@@ -231,7 +223,12 @@ sub _parse_receipt {
             }
         };
 
-        die sprintf( "SWORD deposit failed: HTTP %s - %s (URL: %s)", $res->code, $details, $tx->req->url );
+        SWORD::Publisher::Exception::DepositFailed->throw(
+            message => sprintf( "SWORD deposit failed: HTTP %s - %s (URL: %s)", $res->code, $details, $tx->req->url ),
+            status  => $res->code,
+            url     => $tx->req->url->to_string,
+            details => $details,
+        );
     }
 
     my $receipt = {

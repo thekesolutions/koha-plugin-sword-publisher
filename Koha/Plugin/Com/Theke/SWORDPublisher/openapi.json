@@ -357,6 +357,9 @@
         },
         "500": {
           "description": "Internal server error"
+        },
+        "502": {
+          "description": "The repository could not be reached or rejected the deposit"
         }
       },
       "x-koha-authorization": {
